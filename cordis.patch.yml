@@ -1,0 +1,6 @@
+# Workspace & Session Manager: browser UI plus a small Host half for permanent
+# session and workspace+sessions deletion, and token usage estimates. All other
+# reads and writes go through DSH's built-in Session and Workspace services.
+- insert:
+    - id: session-atlas
+      name: '@local/dsh-atlas'
