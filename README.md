@@ -51,6 +51,14 @@
 
 在 DSH 中打开 **插件** → **添加插件**，选择本目录；或让插件管理器安装本地包 `@local/dsh-atlas`。新安装会同时加载 Client 和 Host 半部；如果安装时页面已经打开，刷新一次页面即可载入新界面。
 
+也可以克隆公开仓库后安装：
+
+```sh
+git clone https://github.com/sitich857/dsh-workspace-session-manager.git
+```
+
+然后在 DSH 的 **插件** → **添加插件** 中选择克隆下来的文件夹。
+
 ## 结构
 
 | 文件 | 作用 |
