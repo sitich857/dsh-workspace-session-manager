@@ -4,12 +4,26 @@
   "private": true,
   "description": "Workspace & Session Manager: a workspace and session command center for DeepSeek Harness, including permanent deletion and token usage cost estimates.",
   "license": "MIT",
+  "keywords": [
+    "deepseek",
+    "deepseek-harness",
+    "dsh-plugin",
+    "workspace-manager",
+    "session-manager",
+    "token-usage"
+  ],
+  "bugs": {
+    "url": "https://github.com/sitich857/dsh-workspace-session-manager/issues"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/sitich857/dsh-workspace-session-manager.git"
   },
   "homepage": "https://github.com/sitich857/dsh-workspace-session-manager#readme",
   "type": "module",
+  "scripts": {
+    "test": "node --test"
+  },
   "engines": {
     "dsh": "^0.3.0-rc.2"
   },
@@ -29,6 +43,7 @@
     "docs",
     "icon.svg",
     "README.md",
+    "README.en.md",
     "LICENSE"
   ],
   "dsh": {

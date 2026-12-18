@@ -682,7 +682,7 @@ window.__ModuleLoader__.load({
       // Legacy official names called out by the pricing page footnote.
       ['deepseek-v4-flash', 'deepseek-flash'],
       ['deepseek-v4-flash-vision-exp', 'deepseek-flash'],
-      // Alias used by the user's custom relay for the current Flash release.
+      // Common alias used by custom relays for the current Flash release.
       ['deepseek-v4.1-flash', 'deepseek-flash'],
     ]);
     const OFFICIAL_USAGE_PROVIDERS = new Set(['deepseek-account', 'deepseek-official', 'deepseek']);
@@ -6794,6 +6794,14 @@ window.__ModuleLoader__.load({
     }
 
     return {
+      // Pure helpers exposed for the repository's unit tests.
+      __test: {
+        deriveUsageView,
+        formatCompactTokens,
+        formatUsageCost,
+        usageCostNanos,
+        usageCurrencyForLocale,
+      },
       inject: ['slots', 'locale', 'uiWorkspace', 'workspaces', 'sessions'],
       apply(context) {
         const uiWorkspace = context.uiWorkspace;

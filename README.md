@@ -1,5 +1,7 @@
 # 工作区与会话管理
 
+简体中文 | [English](README.en.md)
+
 **工作区与会话管理**（英文界面为 **Workspace & Session Manager**）是 DeepSeek Harness 的工作区与会话管理台。它把散落在侧边栏里的工作区、会话和归档状态收进一个页面：左边是工作区索引，中间是可搜索、可筛选、可批量选择的会话列表，右边是随选中会话变化的详情面板。
 
 ## 使用
@@ -33,7 +35,7 @@
 - **统计口径**：Token 总量来自 DSH 的 `tokenUsage` 会话投影，包含未命中缓存的输入、缓存命中输入、缓存写入输入和输出（推理 Token 已计入输出），按完整会话累计，而不是当前上下文占用。
 - **官方价格**：内置估算价格截至 2026-12-14，取自 DeepSeek 官方 API 价格页（[中文](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/) / [英文](https://api-docs.deepseek.com/quick_start/pricing/)）。`deepseek-flash` 与 `deepseek-v4-pro` 分别按缓存命中输入、缓存未命中输入和输出计费；缓存写入沿用缓存未命中输入单价（官方价格表没有单列缓存写入档）。
 - **峰谷时段**：北京时间（UTC+8）周一至周五 09:00–12:00、14:00–18:00（不含中国大陆法定节假日）为高峰时段，其余时间——包括周末及法定节假日全天——为空闲时段，空闲价为峰时价的一半。每条模型请求按请求开始所在的时段归类（DSH 步骤开始时间；重试按重试开始时间）。已内置 [2026 年](https://www.gov.cn/zhengce/content/202511/content_7047090.htm) 与 [2027 年](https://www.gov.cn/zhengce/content/202611/content_7085101.htm) 国务院节假日安排；其它年份按周一至周五的时段规则处理。
-- **货币与模型范围**：中文界面按人民币（¥）显示，英文界面按美元（$）显示；各自使用对应语言官方价格页，不做汇率换算。`deepseek-flash`、`deepseek-v4-pro`、官方价格页脚注列出的旧名称 `deepseek-v4-flash`、`deepseek-v4-flash-vision-exp` 按官方价估算；自定义中继常用的 `deepseek-v4.1-flash`（如 `bob-api`）也按 Flash 公开价估算。其它模型只显示 Token，不显示金额。
+- **货币与模型范围**：中文界面按人民币（¥）显示，英文界面按美元（$）显示；各自使用对应语言官方价格页，不做汇率换算。`deepseek-flash`、`deepseek-v4-pro`、官方价格页脚注列出的旧名称 `deepseek-v4-flash`、`deepseek-v4-flash-vision-exp` 按官方价估算；自定义中继常用的 `deepseek-v4.1-flash` 也按 Flash 公开价估算。其它模型只显示 Token，不显示金额。
 - **估算而非账单**：金额只按公开牌价计算，不考虑充值余额、赠送金、优惠、币种结算或第三方渠道加价；第三方渠道提供的模型会在检查器中明确提示其金额只是官方价参考。实际扣费以 DeepSeek 或对应平台账单为准。官方调价后需要更新内置价格表与界面上的价格日期。
 - **冷会话**：按模型与峰谷拆分的用量存放在此面板的 `atlasUsage` 会话投影中。若冷会话的列表摘要缓存早于该投影注册，面板会通过仅对 owner 开放的只读路由 `POST /api/session-atlas/usage` 补取缺失用量；不会打开会话，也不会发起模型请求。
 
@@ -70,5 +72,17 @@ git clone https://github.com/sitich857/dsh-workspace-session-manager.git
 | `locale/*.json` | 插件管理页的标题、说明与详情入口 |
 | `docs/` | 插件详情插画与说明 |
 | `icon.svg` | 插件图标 |
+| `test/` | 使用 Node.js 内置测试运行器的单元测试 |
+| `.github/workflows/ci.yml` | GitHub Actions 的测试与打包检查 |
 
 界面只使用宿主主题的 `--dsw-alias-*` 等语义令牌与容器查询，随宿主明暗主题和面板宽度自适应；不导入任何 Harness 客户端包。
+
+## 开发
+
+源码无需构建，也没有第三方依赖。使用 Node.js 24 运行测试：
+
+```sh
+npm test
+```
+
+测试覆盖 Host 的 ID 校验、峰谷时段与用量投影逻辑，以及 Client 的费用估算和对本地会话目录的安全删除；CI 还会检查 `npm pack` 的产物。
