@@ -3,9 +3,12 @@
  *
  * This browser half is a plain Module Loader package: it draws its own controls
  * and styles, reads the framework's standard snapshot hooks, and performs every
- * mutation through the shipped Workspace and Session Client services. It never
- * imports a Harness Client package, touches another plugin's DOM, or adds model
- * request surface.
+ * mutation through the shipped Workspace and Session Client services, while
+ * keeping scope usage totals, sorting, price settings, tags, saved views,
+ * advanced filters, recycle-bin controls, export, and deletion-audit views in
+ * this panel. Panel-owned data goes through the authenticated Atlas Host route.
+ * It never imports a Harness Client package, touches another plugin's DOM, or
+ * adds model request surface.
  */
 window.__ModuleLoader__.load({
   id: '@local/dsh-atlas',
@@ -68,10 +71,24 @@ window.__ModuleLoader__.load({
         "metrics.running": "Running",
         "metrics.pinned": "Pinned",
         "metrics.archived": "Archived",
+        "metrics.usageLabel": "Token usage in this scope",
+        "metrics.tokens": "Tokens",
+        "metrics.cost": "Estimated cost",
+        "metrics.tokensTitle": "Total {tokens} tokens across {sessions} sessions with recorded usage.",
+        "metrics.costTitle": "Estimated {cost} using the current prices for {priced} priced tokens. {unpriced} tokens have no price.",
+        "metrics.costTitleAll": "Estimated {cost} using the current prices.",
+        "metrics.noUsage": "No token usage recorded in this scope.",
+        "metrics.incomplete": "{count} sessions lack usage details",
+        "metrics.costIncomplete": "Some sessions lack usage details, so this cost may be incomplete.",
+        "metrics.partial": "{tokens} unpriced",
+        "metrics.prices": "Price settings",
+        "metrics.pricesTitle": "Edit model prices and aliases",
         "sort.label": "Sort sessions",
         "sort.recent": "Recent activity",
         "sort.oldest": "Oldest first",
         "sort.title": "Title A–Z",
+        "sort.tokens": "Token usage (high to low)",
+        "sort.cost": "Estimated cost (high to low)",
         "list.label": "Session list",
         "list.selectAll": "Select all {count} visible sessions",
         "list.check": "Select {title}",
@@ -218,9 +235,9 @@ window.__ModuleLoader__.load({
         "inspector.noSelectionBody": "Select a session in the list to see its workspace, status, and actions.",
         "usage.tokens": "{value} tokens",
         "usage.cost": "≈ {amount}",
-        "usage.tooltip": "Token usage: {tokens}. Estimated official-price cost: {cost}.",
+        "usage.tooltip": "Token usage: {tokens}. Estimated cost: {cost}.",
         "usage.tooltipNoCost": "Token usage: {tokens}.",
-        "usage.unpriced": "No official price",
+        "usage.unpriced": "Not priced",
         "inspector.usageSection": "Token usage",
         "inspector.usageTotal": "Total",
         "inspector.usageUncached": "Input · cache miss",
@@ -230,12 +247,175 @@ window.__ModuleLoader__.load({
         "inspector.usageEmpty": "No token usage recorded yet.",
         "inspector.usageModels": "Models",
         "inspector.cost": "Estimated cost",
-        "inspector.costPending": "Calculating an official-price estimate…",
+        "inspector.costPending": "Calculating an estimate…",
         "inspector.costUnavailable": "Cost data is unavailable for this session.",
         "inspector.costNote": "Estimated from DeepSeek's official list prices as of 2026-12-14, including cache and peak / off-peak rates. Actual charges may differ.",
-        "inspector.costThirdParty": "This session includes models served by a third-party provider. Their cost only uses DeepSeek's official list prices as a reference, not that provider's bill.",
-        "inspector.costUnpriced": "The models in this session have no official DeepSeek price, so no cost is shown.",
-        "inspector.costPartial": "The estimate includes only models with official pricing; {tokens} more tokens are not included.",
+        "inspector.costThirdParty": "This session includes models served by a third-party provider. Their cost comes from this panel's price table as a reference, not that provider's bill.",
+        "inspector.costUnpriced": "The models in this session are not priced in the current price table, so no cost is shown.",
+        "inspector.costPartial": "The estimate includes only priced models; {tokens} more tokens are not included.",
+        "inspector.costCustom": "Estimated from the prices you set in Price settings. Official rates were last checked 2026-12-14.",
+        "pricing.title": "Price settings",
+        "pricing.description": "Set peak rates per one million tokens. Off-peak rates are the peak rates multiplied by the off-peak multiplier. These values only affect this panel's estimates.",
+        "pricing.currency": "Currency",
+        "pricing.currencyCny": "CNY (¥)",
+        "pricing.currencyUsd": "USD ($)",
+        "pricing.model.flash": "DeepSeek Flash",
+        "pricing.model.pro": "DeepSeek V4 Pro",
+        "pricing.peakRates": "Peak rates / 1M tokens",
+        "pricing.miss": "Cache miss",
+        "pricing.hit": "Cache hit",
+        "pricing.write": "Cache write",
+        "pricing.output": "Output",
+        "pricing.factor": "Off-peak multiplier",
+        "pricing.factorHint": "0.5 means off-peak rates are half of peak.",
+        "pricing.aliases": "Model aliases",
+        "pricing.aliasesHint": "Map another model ID to a priced model. Matching is case-insensitive.",
+        "pricing.aliasModel": "Model ID",
+        "pricing.aliasTarget": "Priced as",
+        "pricing.aliasAdd": "Add alias",
+        "pricing.aliasRemove": "Remove alias",
+        "pricing.aliasEmpty": "No custom aliases yet.",
+        "pricing.aliasInvalid": "Use a model ID with letters, digits, dots, dashes, underscores, colons, slashes, or plus signs.",
+        "pricing.aliasDuplicate": "Model IDs must be unique.",
+        "pricing.invalid": "Price settings are invalid. Check the rates and alias names.",
+        "pricing.invalidRate": "Enter a non-negative number for every rate.",
+        "pricing.invalidFactor": "The off-peak multiplier must be between 0 and 1.",
+        "pricing.loading": "Loading prices…",
+        "pricing.reset": "Restore official rates",
+        "pricing.resetTitle": "Restore the official peak rates and the 0.5 off-peak multiplier for this currency.",
+        "pricing.save": "Save prices",
+        "pricing.saving": "Saving…",
+        "pricing.storageNote": "Saved in your DSH home folder. Estimates only; actual charges come from your provider.",
+        "pricing.unavailable": "Price settings are unavailable. Check that the plugin's Host half is loaded.",
+        "toast.pricesSaved": "Price settings saved",
+        "top.trash": "Recycle bin",
+        "top.trashCount": "Recycle bin ({count})",
+        "top.trashTitle": "Open recycle bin",
+        "top.audit": "Delete audit",
+        "top.auditTitle": "View deletion audit",
+        "tags.section": "Tags",
+        "tags.placeholder": "Add a tag…",
+        "tags.add": "Add tag",
+        "tags.remove": "Remove tag {tag}",
+        "tags.empty": "No tags yet.",
+        "tags.invalid": "Tags must be 1–32 characters with no control characters.",
+        "tags.limit": "A session can have at most 12 tags.",
+        "tags.bulkPlaceholder": "Tag checked sessions…",
+        "tags.bulkAdd": "Add to all",
+        "tags.bulkRemove": "Remove from all",
+        "tags.saved": "Tags updated",
+        "tags.failed": "Tags could not be updated.",
+        "views.label": "Saved views",
+        "views.none": "No saved view",
+        "views.save": "Save view",
+        "views.delete": "Delete view",
+        "views.saveTitle": "Save current view",
+        "views.description": "The view stores the current scope, search, filters, and sort order, not selected sessions.",
+        "views.nameLabel": "View name",
+        "views.namePlaceholder": "e.g. High-token cleanup",
+        "views.saveConfirm": "Save view",
+        "views.saved": "View saved",
+        "views.deleted": "View deleted",
+        "views.nameInvalid": "Enter a view name of up to 60 characters.",
+        "filters.advanced": "Advanced filters",
+        "filters.clear": "Clear advanced filters",
+        "filters.tags": "Tags",
+        "filters.tagsHint": "Matches any selected tag.",
+        "filters.model": "Model",
+        "filters.anyModel": "Any model",
+        "filters.preset": "Agent preset",
+        "filters.anyPreset": "Any preset",
+        "filters.from": "Active from",
+        "filters.to": "Active until",
+        "filters.minTokens": "Min tokens",
+        "filters.maxTokens": "Max tokens",
+        "filters.needsMigration": "Needs migration",
+        "filters.hasUnpriced": "Has unpriced tokens",
+        "filters.noTags": "No tags available yet.",
+        "filters.invalidRange": "Minimum tokens cannot exceed maximum tokens.",
+        "trash.title": "Recycle bin",
+        "trash.description": "Sessions here are removed from DSH but their files stay in this recycle bin until you restore them or delete them permanently.",
+        "trash.emptyTitle": "Recycle bin is empty",
+        "trash.emptyBody": "Use Move to recycle bin in the inspector or bulk actions; sessions you move here can be restored from this panel.",
+        "trash.close": "Close",
+        "trash.restore": "Restore",
+        "trash.restoreOne": "Restore {title}",
+        "trash.purge": "Delete permanently",
+        "trash.purgeOne": "Permanently delete {title}",
+        "trash.empty": "Empty recycle bin",
+        "trash.movedAt": "Moved {time}",
+        "trash.workspace": "Workspace: {workspace}",
+        "trash.unfiled": "Unfiled",
+        "trash.working": "Working…",
+        "trash.move": "Move to recycle bin",
+        "trash.moveBulk": "Move {count} to recycle bin",
+        "dialog.purgeTrash.title": "Delete permanently?",
+        "dialog.purgeTrash.body": "The session “{title}” and its stored files will be permanently deleted from the recycle bin. This cannot be undone.",
+        "dialog.purgeTrash.confirm": "Delete permanently",
+        "dialog.emptyTrash.title": "Empty recycle bin?",
+        "dialog.emptyTrash.body": "All {count} sessions in the recycle bin and their stored files will be permanently deleted. This cannot be undone.",
+        "dialog.emptyTrash.confirm": "Empty recycle bin",
+        "audit.title": "Deletion audit",
+        "audit.description": "Recent recycle-bin and permanent-deletion operations recorded by this panel.",
+        "audit.empty": "No deletion activity recorded yet.",
+        "audit.loading": "Loading audit…",
+        "audit.close": "Close",
+        "audit.refresh": "Refresh",
+        "audit.total": "{count} records",
+        "audit.sessions": "{count} sessions",
+        "audit.workspace": "Workspace {title}",
+        "audit.workspaces": "{count} workspaces",
+        "audit.ids": "IDs: {ids}",
+        "audit.action.trash.move": "Moved to recycle bin",
+        "audit.action.trash.restore": "Restored from recycle bin",
+        "audit.action.trash.purge": "Permanently deleted from recycle bin",
+        "audit.action.trash.empty": "Emptied recycle bin",
+        "audit.action.delete.sessions": "Permanently deleted sessions",
+        "audit.action.delete.workspace": "Permanently deleted workspace and sessions",
+        "audit.action.workspace.remove": "Removed workspace (kept sessions)",
+        "audit.outcome.success": "Completed",
+        "audit.outcome.partial": "Partially completed",
+        "audit.outcome.failed": "Failed",
+        "export.title": "Export sessions",
+        "export.titleOne": "Export session",
+        "export.description": "Markdown and JSON read the stored session logs. CSV includes session metadata, tags, and the current usage estimate.",
+        "export.format": "Format",
+        "export.formatMarkdown": "Markdown",
+        "export.formatMarkdownHint": "Readable current conversation surface.",
+        "export.formatJson": "JSON",
+        "export.formatJsonHint": "Complete stored header and raw event log.",
+        "export.formatCsv": "CSV",
+        "export.formatCsvHint": "One metadata and usage row per session.",
+        "export.confirm": "Export",
+        "export.working": "Preparing export…",
+        "export.done": "Export downloaded",
+        "export.failed": "Export failed",
+        "export.tooMany": "Markdown and JSON export support up to 50 sessions at a time. Use CSV for a larger selection.",
+        "actions.export": "Export",
+        "toast.trashMoved": "Moved to recycle bin",
+        "toast.trashMovedMany": "Moved {count} sessions to recycle bin",
+        "toast.trashRestored": "Session restored",
+        "toast.trashRestoredMany": "Restored {count} sessions",
+        "toast.refreshRequired": "Refresh the page if the restored session does not appear.",
+        "toast.trashPurged": "Permanently deleted from recycle bin",
+        "toast.trashEmptied": "Recycle bin emptied",
+        "toast.trashActionFailed": "Recycle bin action failed",
+        "toast.auditUnavailable": "The action completed, but the deletion audit entry could not be written.",
+        "error.dataUnavailable": "Saved tags, views, and recycle-bin data are unavailable. Refresh the page; if it still fails, restart DSH so the updated Host half loads.",
+        "error.dataInvalid": "Saved panel data is invalid and was not changed.",
+        "error.viewDuplicate": "A saved view with that name already exists.",
+        "error.viewLimit": "You can save at most 50 views.",
+        "error.viewNotFound": "That saved view no longer exists.",
+        "error.restoreConflict": "A session with that ID already exists; nothing was restored.",
+        "error.trashEntryMissing": "That recycle-bin entry no longer exists.",
+        "error.trashActionFailed": "Recycle-bin operation failed.",
+        "error.noSessionFiles": "A session has no stored files that can be moved to the recycle bin.",
+        "error.trashFull": "The recycle bin is full.",
+        "error.exportUnavailable": "Export is unavailable in this DSH host.",
+        "error.exportSessionMissing": "A selected session could not be read for export.",
+        "error.exportTooMany": "Markdown and JSON export support up to 50 sessions at a time.",
+        "error.exportCsvTooMany": "CSV export supports up to 500 sessions at a time.",
+        "error.exportLocal": "The export could not be downloaded.",
         "error.required": "Enter a name first.",
         "error.generic": "Something went wrong. Please try again.",
         "error.nameConflict": "A workspace with that name already exists.",
@@ -296,10 +476,24 @@ window.__ModuleLoader__.load({
         "metrics.running": "运行中",
         "metrics.pinned": "已置顶",
         "metrics.archived": "已归档",
+        "metrics.usageLabel": "当前范围 Token 用量",
+        "metrics.tokens": "Token",
+        "metrics.cost": "估算费用",
+        "metrics.tokensTitle": "当前范围已记录用量的 {sessions} 个会话共 {tokens} Token。",
+        "metrics.costTitle": "按当前单价估算为 {cost}，统计 {priced} 个已计价 Token；另有 {unpriced} Token 未计价。",
+        "metrics.costTitleAll": "按当前单价估算为 {cost}。",
+        "metrics.noUsage": "当前范围还没有 Token 用量记录。",
+        "metrics.incomplete": "{count} 个会话缺少用量明细",
+        "metrics.costIncomplete": "部分会话缺少用量明细，费用可能不完整。",
+        "metrics.partial": "{tokens} Token 未计价",
+        "metrics.prices": "价格设置",
+        "metrics.pricesTitle": "编辑模型价格与别名",
         "sort.label": "排序方式",
         "sort.recent": "最近活跃",
         "sort.oldest": "最早优先",
         "sort.title": "标题 A–Z",
+        "sort.tokens": "Token 用量（从高到低）",
+        "sort.cost": "估算费用（从高到低）",
         "list.label": "会话列表",
         "list.selectAll": "选择全部 {count} 个可见会话",
         "list.check": "选择 {title}",
@@ -446,9 +640,9 @@ window.__ModuleLoader__.load({
         "inspector.noSelectionBody": "在列表中选择一个会话，即可查看其工作区、状态与操作。",
         "usage.tokens": "{value} Token",
         "usage.cost": "≈ {amount}",
-        "usage.tooltip": "Token 用量：{tokens}。按官方价估算：{cost}。",
+        "usage.tooltip": "Token 用量：{tokens}。估算费用：{cost}。",
         "usage.tooltipNoCost": "Token 用量：{tokens}。",
-        "usage.unpriced": "无官方定价",
+        "usage.unpriced": "未定价",
         "inspector.usageSection": "Token 用量",
         "inspector.usageTotal": "总计",
         "inspector.usageUncached": "输入 · 缓存未命中",
@@ -458,12 +652,175 @@ window.__ModuleLoader__.load({
         "inspector.usageEmpty": "还没有 Token 用量记录。",
         "inspector.usageModels": "模型明细",
         "inspector.cost": "估算费用",
-        "inspector.costPending": "正在按官方价估算…",
+        "inspector.costPending": "正在计算估算费用…",
         "inspector.costUnavailable": "此会话暂时无法获取费用估算。",
         "inspector.costNote": "按 DeepSeek 官方公开价（2026-12-14）估算，含缓存与峰谷时段差异；实际扣费以平台为准。",
-        "inspector.costThirdParty": "本会话包含第三方渠道提供的模型；对应费用仅按 DeepSeek 官方公开价估算，不代表该渠道的实际扣费。",
-        "inspector.costUnpriced": "当前会话的模型没有 DeepSeek 官方定价，因此不显示金额。",
-        "inspector.costPartial": "以上金额只统计有官方定价的模型；另有 {tokens} Token 未计入。",
+        "inspector.costThirdParty": "本会话包含第三方渠道提供的模型；对应费用只是按本面板价格表估算的参考，不代表该渠道的实际扣费。",
+        "inspector.costUnpriced": "当前会话的模型不在当前价格表中，因此不显示金额。",
+        "inspector.costPartial": "以上金额只统计已定价的模型；另有 {tokens} Token 未计入。",
+        "inspector.costCustom": "按你在“价格设置”中填写的单价估算；官方牌价核对日期为 2026-12-14。",
+        "pricing.title": "价格设置",
+        "pricing.description": "设置每百万 Token 的峰时单价；空闲时段单价为峰时单价乘以空闲倍率。这些数值只影响本面板的估算。",
+        "pricing.currency": "计价货币",
+        "pricing.currencyCny": "人民币（¥）",
+        "pricing.currencyUsd": "美元（$）",
+        "pricing.model.flash": "DeepSeek Flash",
+        "pricing.model.pro": "DeepSeek V4 Pro",
+        "pricing.peakRates": "峰时单价 / 百万 Token",
+        "pricing.miss": "缓存未命中",
+        "pricing.hit": "缓存命中",
+        "pricing.write": "缓存写入",
+        "pricing.output": "输出",
+        "pricing.factor": "空闲时段倍率",
+        "pricing.factorHint": "0.5 表示空闲时段单价为峰时的一半。",
+        "pricing.aliases": "模型别名",
+        "pricing.aliasesHint": "把其他模型 ID 映射到可计价模型，匹配不区分大小写。",
+        "pricing.aliasModel": "模型 ID",
+        "pricing.aliasTarget": "按此计价",
+        "pricing.aliasAdd": "添加别名",
+        "pricing.aliasRemove": "移除别名",
+        "pricing.aliasEmpty": "还没有自定义别名。",
+        "pricing.aliasInvalid": "模型 ID 只能包含字母、数字、点、短横线、下划线、冒号、斜杠或加号。",
+        "pricing.aliasDuplicate": "模型 ID 不能重复。",
+        "pricing.invalid": "价格设置无效，请检查单价和别名。",
+        "pricing.invalidRate": "请为每项单价输入非负数。",
+        "pricing.invalidFactor": "空闲时段倍率需在 0 到 1 之间。",
+        "pricing.loading": "正在读取价格…",
+        "pricing.reset": "恢复官方单价",
+        "pricing.resetTitle": "把当前货币恢复为官方峰时单价与 0.5 空闲倍率。",
+        "pricing.save": "保存价格",
+        "pricing.saving": "正在保存…",
+        "pricing.storageNote": "保存在 DSH 主目录，仅用于估算；实际扣费以服务商账单为准。",
+        "pricing.unavailable": "价格设置暂不可用，请确认插件 Host 半部已加载。",
+        "toast.pricesSaved": "价格设置已保存",
+        "top.trash": "回收站",
+        "top.trashCount": "回收站（{count}）",
+        "top.trashTitle": "打开回收站",
+        "top.audit": "删除审计",
+        "top.auditTitle": "查看删除审计",
+        "tags.section": "标签",
+        "tags.placeholder": "添加标签…",
+        "tags.add": "添加标签",
+        "tags.remove": "移除标签 {tag}",
+        "tags.empty": "还没有标签。",
+        "tags.invalid": "标签需为 1–32 个字符，且不能包含控制字符。",
+        "tags.limit": "每个会话最多 12 个标签。",
+        "tags.bulkPlaceholder": "给选中的会话添加或移除标签…",
+        "tags.bulkAdd": "为全部添加",
+        "tags.bulkRemove": "从全部移除",
+        "tags.saved": "标签已更新",
+        "tags.failed": "标签更新失败。",
+        "views.label": "保存的视图",
+        "views.none": "未应用视图",
+        "views.save": "保存视图",
+        "views.delete": "删除视图",
+        "views.saveTitle": "保存当前视图",
+        "views.description": "视图只保存当前范围、搜索词、筛选条件和排序方式，不保存勾选状态。",
+        "views.nameLabel": "视图名称",
+        "views.namePlaceholder": "例如：高消耗待清理",
+        "views.saveConfirm": "保存视图",
+        "views.saved": "视图已保存",
+        "views.deleted": "视图已删除",
+        "views.nameInvalid": "请输入不超过 60 个字符的视图名称。",
+        "filters.advanced": "高级筛选",
+        "filters.clear": "清除高级筛选",
+        "filters.tags": "标签",
+        "filters.tagsHint": "匹配任一已选标签。",
+        "filters.model": "模型",
+        "filters.anyModel": "不限模型",
+        "filters.preset": "智能体预设",
+        "filters.anyPreset": "不限预设",
+        "filters.from": "活跃起始日期",
+        "filters.to": "活跃截止日期",
+        "filters.minTokens": "最少 Token",
+        "filters.maxTokens": "最多 Token",
+        "filters.needsMigration": "需要迁移",
+        "filters.hasUnpriced": "含未计价 Token",
+        "filters.noTags": "还没有可用标签。",
+        "filters.invalidRange": "最少 Token 不能大于最多 Token。",
+        "trash.title": "回收站",
+        "trash.description": "回收站里的会话已从 DSH 列表移除，但文件会保留在这里，直到你恢复或永久删除。",
+        "trash.emptyTitle": "回收站是空的",
+        "trash.emptyBody": "在检查器或批量操作中选择“移入回收站”的会话会出现在这里，并可随时恢复。",
+        "trash.close": "关闭",
+        "trash.restore": "恢复",
+        "trash.restoreOne": "恢复 {title}",
+        "trash.purge": "永久删除",
+        "trash.purgeOne": "永久删除 {title}",
+        "trash.empty": "清空回收站",
+        "trash.movedAt": "移入于 {time}",
+        "trash.workspace": "工作区：{workspace}",
+        "trash.unfiled": "未归类",
+        "trash.working": "处理中…",
+        "trash.move": "移入回收站",
+        "trash.moveBulk": "移入回收站（{count}）",
+        "dialog.purgeTrash.title": "永久删除？",
+        "dialog.purgeTrash.body": "会话“{title}”及其存储文件将从回收站永久删除，且无法恢复。",
+        "dialog.purgeTrash.confirm": "永久删除",
+        "dialog.emptyTrash.title": "清空回收站？",
+        "dialog.emptyTrash.body": "回收站中的 {count} 个会话及其存储文件将被永久删除，且无法恢复。",
+        "dialog.emptyTrash.confirm": "清空回收站",
+        "audit.title": "删除审计",
+        "audit.description": "本面板记录的最近回收站与永久删除操作。",
+        "audit.empty": "还没有删除操作记录。",
+        "audit.loading": "正在读取审计记录…",
+        "audit.close": "关闭",
+        "audit.refresh": "刷新",
+        "audit.total": "共 {count} 条记录",
+        "audit.sessions": "{count} 个会话",
+        "audit.workspace": "工作区 {title}",
+        "audit.workspaces": "{count} 个工作区",
+        "audit.ids": "ID：{ids}",
+        "audit.action.trash.move": "移入回收站",
+        "audit.action.trash.restore": "从回收站恢复",
+        "audit.action.trash.purge": "从回收站永久删除",
+        "audit.action.trash.empty": "清空回收站",
+        "audit.action.delete.sessions": "永久删除会话",
+        "audit.action.delete.workspace": "永久删除工作区及其会话",
+        "audit.action.workspace.remove": "移除工作区（保留会话）",
+        "audit.outcome.success": "已完成",
+        "audit.outcome.partial": "部分完成",
+        "audit.outcome.failed": "失败",
+        "export.title": "导出会话",
+        "export.titleOne": "导出会话",
+        "export.description": "Markdown 和 JSON 会读取存储的会话日志；CSV 包含会话元数据、标签和当前用量估算。",
+        "export.format": "格式",
+        "export.formatMarkdown": "Markdown",
+        "export.formatMarkdownHint": "可读的当前对话内容。",
+        "export.formatJson": "JSON",
+        "export.formatJsonHint": "完整会话头与原始事件日志。",
+        "export.formatCsv": "CSV",
+        "export.formatCsvHint": "每条会话一行元数据与用量。",
+        "export.confirm": "导出",
+        "export.working": "正在准备导出…",
+        "export.done": "导出文件已下载",
+        "export.failed": "导出失败",
+        "export.tooMany": "Markdown 和 JSON 一次最多导出 50 个会话；更大的选择请使用 CSV。",
+        "actions.export": "导出",
+        "toast.trashMoved": "已移入回收站",
+        "toast.trashMovedMany": "已将 {count} 个会话移入回收站",
+        "toast.trashRestored": "会话已恢复",
+        "toast.trashRestoredMany": "已恢复 {count} 个会话",
+        "toast.refreshRequired": "如果恢复的会话未出现在列表中，请刷新页面。",
+        "toast.trashPurged": "已从回收站永久删除",
+        "toast.trashEmptied": "回收站已清空",
+        "toast.trashActionFailed": "回收站操作失败",
+        "toast.auditUnavailable": "操作已完成，但删除审计记录未能写入。",
+        "error.dataUnavailable": "标签、保存视图和回收站数据暂时不可用。请刷新页面；如果仍然不可用，请重启 DSH 以加载更新后的 Host 半部。",
+        "error.dataInvalid": "保存的面板数据无效，未做任何修改。",
+        "error.viewDuplicate": "已有同名的保存视图。",
+        "error.viewLimit": "最多只能保存 50 个视图。",
+        "error.viewNotFound": "该保存视图已不存在。",
+        "error.restoreConflict": "已存在相同 ID 的会话，未恢复任何内容。",
+        "error.trashEntryMissing": "该回收站条目已不存在。",
+        "error.trashActionFailed": "回收站操作失败。",
+        "error.noSessionFiles": "会话没有可移入回收站的存储文件。",
+        "error.trashFull": "回收站已满。",
+        "error.exportUnavailable": "当前 DSH 宿主无法导出。",
+        "error.exportSessionMissing": "所选会话无法读取，导出失败。",
+        "error.exportTooMany": "Markdown 和 JSON 一次最多导出 50 个会话。",
+        "error.exportCsvTooMany": "CSV 一次最多导出 500 个会话。",
+        "error.exportLocal": "导出文件无法下载。",
         "error.required": "请先输入名称。",
         "error.generic": "操作未完成，请稍后重试。",
         "error.nameConflict": "已有同名工作区。",
@@ -497,7 +854,25 @@ window.__ModuleLoader__.load({
       archived: 'filter.archived',
     };
     const FILTER_ORDER = ['all', 'active', 'pinned', 'running', 'archived'];
-    const SORT_KEYS = { recent: 'sort.recent', oldest: 'sort.oldest', title: 'sort.title' };
+    const SORT_KEYS = {
+      recent: 'sort.recent',
+      oldest: 'sort.oldest',
+      title: 'sort.title',
+      tokens: 'sort.tokens',
+      cost: 'sort.cost',
+    };
+    const MAX_TAG_LENGTH = 32;
+    const MAX_TAGS_PER_SESSION = 12;
+    const MAX_TAGS_PER_VIEW = 20;
+    const MAX_EXPORT_SESSIONS = 50;
+    const MAX_CSV_EXPORT_ROWS = 500;
+    const AUDIT_LIMIT = 200;
+    const TAG_PATTERN = /^[^\u0000-\u001f\u007f]+$/;
+    const EXPORT_FORMATS = [
+      { value: 'markdown', label: 'export.formatMarkdown', hint: 'export.formatMarkdownHint' },
+      { value: 'json', label: 'export.formatJson', hint: 'export.formatJsonHint' },
+      { value: 'csv', label: 'export.formatCsv', hint: 'export.formatCsvHint' },
+    ];
     const STATUS_KEYS = {
       idle: 'status.idle',
       running: 'status.running',
@@ -644,6 +1019,251 @@ window.__ModuleLoader__.load({
       }
     }
 
+    function emptyAdvancedFilters() {
+      return {
+        tags: [],
+        model: '',
+        preset: '',
+        from: '',
+        to: '',
+        minTokens: '',
+        maxTokens: '',
+        needsMigration: false,
+        hasUnpriced: false,
+      };
+    }
+
+    function cleanTagName(value) {
+      if (typeof value !== 'string') return null;
+      const name = value.trim().replace(/\s+/g, ' ');
+      if (name.length === 0 || name.length > MAX_TAG_LENGTH || !TAG_PATTERN.test(name)) return null;
+      return name;
+    }
+
+    function cleanTagList(input, limit = MAX_TAGS_PER_SESSION) {
+      if (!Array.isArray(input)) return [];
+      const tags = [];
+      const seen = new Set();
+      for (const raw of input) {
+        const name = cleanTagName(raw);
+        if (name === null) continue;
+        const lower = name.toLowerCase();
+        if (seen.has(lower)) continue;
+        seen.add(lower);
+        tags.push(name);
+        if (tags.length >= limit) break;
+      }
+      return tags;
+    }
+
+    function addTagToList(tags, raw) {
+      const current = Array.isArray(tags) ? tags : [];
+      const name = cleanTagName(raw);
+      if (name === null) return { tags: current, error: 'invalid' };
+      if (current.some(tag => tag.toLowerCase() === name.toLowerCase())) {
+        return { tags: current, error: null };
+      }
+      if (current.length >= MAX_TAGS_PER_SESSION) return { tags: current, error: 'limit' };
+      return { tags: [...current, name], error: null };
+    }
+
+    function removeTagFromList(tags, raw) {
+      const current = Array.isArray(tags) ? tags : [];
+      const lower = String(raw == null ? '' : raw).trim().toLowerCase();
+      return current.filter(tag => String(tag).toLowerCase() !== lower);
+    }
+
+    function normalizeClientAdvanced(input) {
+      const source = input && typeof input === 'object' ? input : {};
+      return {
+        tags: cleanTagList(source.tags, MAX_TAGS_PER_VIEW),
+        model: typeof source.model === 'string' ? source.model : '',
+        preset: typeof source.preset === 'string' ? source.preset : '',
+        from: typeof source.from === 'string' ? source.from : '',
+        to: typeof source.to === 'string' ? source.to : '',
+        minTokens: source.minTokens === null || source.minTokens === undefined ? '' : String(source.minTokens),
+        maxTokens: source.maxTokens === null || source.maxTokens === undefined ? '' : String(source.maxTokens),
+        needsMigration: source.needsMigration === true,
+        hasUnpriced: source.hasUnpriced === true,
+      };
+    }
+
+    function advancedToViewState(advanced) {
+      const source = normalizeClientAdvanced(advanced);
+      const bound = (value) => {
+        const text = String(value == null ? '' : value).trim();
+        if (text === '') return null;
+        const number = Number(text);
+        return Number.isFinite(number) && number >= 0 ? Math.floor(number) : null;
+      };
+      return {
+        tags: [...source.tags],
+        model: source.model.trim(),
+        preset: source.preset.trim(),
+        from: source.from,
+        to: source.to,
+        minTokens: bound(source.minTokens),
+        maxTokens: bound(source.maxTokens),
+        needsMigration: source.needsMigration,
+        hasUnpriced: source.hasUnpriced,
+      };
+    }
+
+    function countAdvancedFilters(advanced) {
+      let count = 0;
+      if (advanced.tags.length > 0) count += 1;
+      if (advanced.model) count += 1;
+      if (advanced.preset) count += 1;
+      if (advanced.from) count += 1;
+      if (advanced.to) count += 1;
+      if (String(advanced.minTokens).trim() !== '') count += 1;
+      if (String(advanced.maxTokens).trim() !== '') count += 1;
+      if (advanced.needsMigration) count += 1;
+      if (advanced.hasUnpriced) count += 1;
+      return count;
+    }
+
+    function matchesAdvancedFilters(row, advanced) {
+      if (advanced.tags.length > 0) {
+        const wanted = new Set(advanced.tags.map(tag => tag.toLowerCase()));
+        if (!row.tags || !row.tags.some(tag => wanted.has(String(tag).toLowerCase()))) return false;
+      }
+      if (advanced.model) {
+        const models = row.usage && Array.isArray(row.usage.models) ? row.usage.models : [];
+        if (!models.some(model => model.model === advanced.model)) return false;
+      }
+      if (advanced.preset && row.preset !== advanced.preset) return false;
+      const updatedAt = Number(row.s && row.s.updatedAt) || 0;
+      if (advanced.from) {
+        const start = new Date(`${advanced.from}T00:00:00`).getTime();
+        if (Number.isFinite(start) && updatedAt < start) return false;
+      }
+      if (advanced.to) {
+        const end = new Date(`${advanced.to}T23:59:59.999`).getTime();
+        if (Number.isFinite(end) && updatedAt > end) return false;
+      }
+      const tokens = Number(row.usage && row.usage.totalTokens) || 0;
+      const minText = String(advanced.minTokens == null ? '' : advanced.minTokens).trim();
+      const maxText = String(advanced.maxTokens == null ? '' : advanced.maxTokens).trim();
+      if (minText !== '' && Number.isFinite(Number(minText)) && tokens < Number(minText)) return false;
+      if (maxText !== '' && Number.isFinite(Number(maxText)) && tokens > Number(maxText)) return false;
+      if (advanced.needsMigration && !row.migration) return false;
+      if (advanced.hasUnpriced && !(row.usage && row.usage.unpricedTokens > 0)) return false;
+      return true;
+    }
+
+    function normalizeClientViewState(input) {
+      const source = input && typeof input === 'object' ? input : {};
+      const scope = typeof source.scope === 'string'
+        && (source.scope === 'all' || source.scope === 'unfiled'
+          || /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(source.scope))
+        ? source.scope
+        : 'all';
+      const filter = Object.prototype.hasOwnProperty.call(FILTER_KEYS, source.filter)
+        ? source.filter
+        : 'all';
+      const sort = Object.prototype.hasOwnProperty.call(SORT_KEYS, source.sort)
+        ? source.sort
+        : 'recent';
+      const query = typeof source.query === 'string' ? source.query : '';
+      return { scope, filter, sort, query, advanced: normalizeClientAdvanced(source.advanced) };
+    }
+
+    function viewStateKey(input) {
+      const view = normalizeClientViewState(input);
+      return JSON.stringify({
+        scope: view.scope,
+        filter: view.filter,
+        sort: view.sort,
+        query: view.query,
+        advanced: advancedToViewState(view.advanced),
+      });
+    }
+
+    function clientStateFromHost(value) {
+      const source = value && typeof value === 'object' ? value : {};
+      const tags = {};
+      if (source.tags && typeof source.tags === 'object' && !Array.isArray(source.tags)) {
+        for (const [sessionId, names] of Object.entries(source.tags)) {
+          if (Array.isArray(names)) tags[sessionId] = cleanTagList(names);
+        }
+      }
+      const views = Array.isArray(source.views)
+        ? source.views.filter(view => view && typeof view.id === 'string'
+          && typeof view.name === 'string').map(view => ({
+          ...view,
+          state: normalizeClientViewState(view.state),
+        }))
+        : [];
+      const trash = Array.isArray(source.trash)
+        ? source.trash.filter(entry => entry && typeof entry.id === 'string'
+          && typeof entry.sessionId === 'string')
+        : [];
+      return { tags, views, trash };
+    }
+
+    function csvCell(value) {
+      let text = String(value == null ? '' : value);
+      // Spreadsheet applications evaluate leading formula characters even in
+      // quoted cells; keep exported user text inert.
+      if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`;
+      return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+    }
+
+    function rowsToCsv(rows) {
+      const headers = [
+        'sessionId', 'title', 'workspace', 'path', 'archived', 'pinned',
+        'running', 'status', 'preset', 'updatedAt', 'totalTokens', 'pricedTokens',
+        'unpricedTokens', 'estimatedCostCny', 'estimatedCostUsd', 'models', 'tags',
+      ];
+      const lines = [headers.map(csvCell).join(',')];
+      for (const row of rows || []) {
+        const usage = row.usage || null;
+        const models = usage && Array.isArray(usage.models)
+          ? usage.models.map(model => `${model.provider}/${model.model}:${model.tokens}`).join('|')
+          : '';
+        const updatedAt = Number(row.s && row.s.updatedAt);
+        lines.push([
+          row.id,
+          row.title,
+          row.workspaceTitle || '',
+          row.workspacePath || '',
+          row.archived ? 'true' : 'false',
+          row.pinned ? 'true' : 'false',
+          row.running ? 'true' : 'false',
+          statusOf(row),
+          row.preset || '',
+          Number.isFinite(updatedAt) && updatedAt > 0 ? new Date(updatedAt).toISOString() : '',
+          usage ? usage.totalTokens : '',
+          usage ? usage.pricedTokens : '',
+          usage ? usage.unpricedTokens : '',
+          usage ? (Number(usage.costCnyNanos) / 1e9).toFixed(6) : '',
+          usage ? (Number(usage.costUsdNanos) / 1e9).toFixed(6) : '',
+          models,
+          row.tags ? row.tags.join(';') : '',
+        ].map(csvCell).join(','));
+      }
+      return `${lines.join('\r\n')}\r\n`;
+    }
+
+    function downloadTextFile(filename, mime, content) {
+      if (typeof document === 'undefined' || typeof Blob === 'undefined'
+        || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {
+        throw new Error('browser download is unavailable');
+      }
+      const url = URL.createObjectURL(new Blob([content], { type: mime }));
+      try {
+        const anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = filename;
+        anchor.rel = 'noopener';
+        anchor.click();
+        anchor.remove?.();
+      } finally {
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+    }
+
     // ----------------------------------------------------- token usage & cost
 
     // DeepSeek official list prices, per one million tokens. The Chinese page
@@ -687,6 +1307,13 @@ window.__ModuleLoader__.load({
     ]);
     const OFFICIAL_USAGE_PROVIDERS = new Set(['deepseek-account', 'deepseek-official', 'deepseek']);
     const USAGE_BUCKET_KEYS = ['uncachedInputTokens', 'cacheReadTokens', 'cacheWriteTokens', 'outputTokens'];
+    const PRICE_CURRENCIES = ['CNY', 'USD'];
+    const PRICE_MODEL_KEYS = ['deepseek-flash', 'deepseek-v4-pro'];
+    const PRICE_RATE_KEYS = ['miss', 'hit', 'write', 'output'];
+    const PRICE_ALIAS_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:/+-]{0,127}$/;
+    const RESERVED_PRICE_ALIASES = new Set(['__proto__', 'constructor', 'prototype']);
+    const MAX_PRICE_RATE = 1_000_000;
+    const MAX_PRICE_ALIASES = 100;
 
     function usageBucketValue(source, key) {
       const value = source && typeof source === 'object' ? Number(source[key]) : NaN;
@@ -702,6 +1329,123 @@ window.__ModuleLoader__.load({
     function usageBucketTotal(bucket) {
       if (!bucket || typeof bucket !== 'object') return 0;
       return USAGE_BUCKET_KEYS.reduce((total, key) => total + usageBucketValue(bucket, key), 0);
+    }
+
+    function createDefaultPriceConfig() {
+      const config = { version: 1, aliases: {} };
+      for (const currency of PRICE_CURRENCIES) {
+        const models = {};
+        for (const modelKey of PRICE_MODEL_KEYS) {
+          models[modelKey] = { ...OFFICIAL_USAGE_PRICES[currency][modelKey].peak };
+        }
+        // DeepSeek's official tables price every off-peak rate at half the
+        // matching peak rate; the editor keeps that as an editable multiplier.
+        config[currency] = { offPeakFactor: 0.5, models };
+      }
+      return config;
+    }
+
+    const DEFAULT_PRICE_CONFIG = createDefaultPriceConfig();
+    const DEFAULT_USAGE_PRICING = {
+      prices: OFFICIAL_USAGE_PRICES,
+      aliases: OFFICIAL_USAGE_MODEL_KEYS,
+    };
+
+    /**
+     * Validate a price table received from the Host. Unknown or malformed
+     * values return null so the panel can keep using the built-in prices.
+     */
+    function normalizeClientPriceConfig(value) {
+      if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+      if (value.version !== undefined && value.version !== 1) return null;
+      const config = { version: 1, aliases: {} };
+      for (const currency of PRICE_CURRENCIES) {
+        const source = value[currency];
+        if (!source || typeof source !== 'object' || Array.isArray(source)) return null;
+        const factor = source.offPeakFactor;
+        if (typeof factor !== 'number' || !Number.isFinite(factor) || factor < 0 || factor > 1) return null;
+        const models = {};
+        for (const modelKey of PRICE_MODEL_KEYS) {
+          const rates = source.models && source.models[modelKey];
+          if (!rates || typeof rates !== 'object' || Array.isArray(rates)) return null;
+          const copy = {};
+          for (const rateKey of PRICE_RATE_KEYS) {
+            const rate = rates[rateKey];
+            if (typeof rate !== 'number' || !Number.isFinite(rate) || rate < 0 || rate > MAX_PRICE_RATE) {
+              return null;
+            }
+            copy[rateKey] = rate;
+          }
+          models[modelKey] = copy;
+        }
+        config[currency] = { offPeakFactor: factor, models };
+      }
+      const aliases = value.aliases === undefined ? {} : value.aliases;
+      if (!aliases || typeof aliases !== 'object' || Array.isArray(aliases)) return null;
+      const names = Object.keys(aliases);
+      if (names.length > MAX_PRICE_ALIASES) return null;
+      const seen = new Set();
+      for (const name of names) {
+        if (!PRICE_ALIAS_PATTERN.test(name) || RESERVED_PRICE_ALIASES.has(name)) return null;
+        const lower = name.toLowerCase();
+        if (seen.has(lower)) return null;
+        const target = aliases[name];
+        if (typeof target !== 'string' || !PRICE_MODEL_KEYS.includes(target)) return null;
+        seen.add(lower);
+        config.aliases[name] = target;
+      }
+      return config;
+    }
+
+    /**
+     * Expand peak rates and the off-peak multiplier into the per-currency
+     * price table plus the case-insensitive model alias map.
+     */
+    function buildUsagePricing(config) {
+      const source = config || DEFAULT_PRICE_CONFIG;
+      const prices = { CNY: {}, USD: {} };
+      for (const currency of PRICE_CURRENCIES) {
+        const entry = source[currency] || DEFAULT_PRICE_CONFIG[currency];
+        const factor = Number.isFinite(entry.offPeakFactor) ? entry.offPeakFactor : 0.5;
+        for (const modelKey of PRICE_MODEL_KEYS) {
+          const rates = entry.models && entry.models[modelKey]
+            ? entry.models[modelKey]
+            : OFFICIAL_USAGE_PRICES[currency][modelKey].peak;
+          const peak = {};
+          const offPeak = {};
+          for (const rateKey of PRICE_RATE_KEYS) {
+            const rate = Number(rates[rateKey]);
+            peak[rateKey] = Number.isFinite(rate) && rate >= 0 ? rate : 0;
+            offPeak[rateKey] = peak[rateKey] * factor;
+          }
+          prices[currency][modelKey] = { peak, offPeak };
+        }
+      }
+      const aliases = new Map(OFFICIAL_USAGE_MODEL_KEYS);
+      const customAliases = source && source.aliases && typeof source.aliases === 'object' ? source.aliases : {};
+      for (const [name, target] of Object.entries(customAliases)) {
+        if (typeof target === 'string' && PRICE_MODEL_KEYS.includes(target)) aliases.set(name.toLowerCase(), target);
+      }
+      return { prices, aliases };
+    }
+
+    function isDefaultPriceConfig(config) {
+      if (!config) return true;
+      const aliases = config.aliases && typeof config.aliases === 'object' ? config.aliases : {};
+      if (Object.keys(aliases).length > 0) return false;
+      for (const currency of PRICE_CURRENCIES) {
+        const entry = config[currency];
+        if (!entry || entry.offPeakFactor !== 0.5) return false;
+        for (const modelKey of PRICE_MODEL_KEYS) {
+          const rates = entry.models && entry.models[modelKey];
+          const official = OFFICIAL_USAGE_PRICES[currency][modelKey].peak;
+          if (!rates) return false;
+          for (const rateKey of PRICE_RATE_KEYS) {
+            if (rates[rateKey] !== official[rateKey]) return false;
+          }
+        }
+      }
+      return true;
     }
 
     function addUsageBuckets(left, right) {
@@ -729,9 +1473,9 @@ window.__ModuleLoader__.load({
     /**
      * Turn the durable tokenUsage summary and the per-route/per-period
      * projection into display values. Token totals come from tokenUsage when
-     * possible; cost is the official-price estimate for known DeepSeek models.
+     * possible; cost uses the current price table and alias map.
      */
-    function deriveUsageView(tokenUsage, atlasUsage) {
+    function deriveUsageView(tokenUsage, atlasUsage, pricing = DEFAULT_USAGE_PRICING) {
       const hasTokenUsage = Boolean(tokenUsage && typeof tokenUsage === 'object');
       const hasProjection = Boolean(atlasUsage && typeof atlasUsage === 'object' && !Array.isArray(atlasUsage));
       if (!hasTokenUsage && !hasProjection) return null;
@@ -755,16 +1499,18 @@ window.__ModuleLoader__.load({
         if (tokens <= 0) continue;
         routeTokens += tokens;
         routeBucketSum = addUsageBuckets(routeBucketSum, addUsageBuckets(peakBuckets, offPeakBuckets));
-        const priceKey = OFFICIAL_USAGE_MODEL_KEYS.get(model.toLowerCase()) || null;
-        const priced = priceKey !== null;
+        const priceKey = pricing.aliases.get(model.toLowerCase()) || null;
+        const cnyPrice = priceKey === null ? null : pricing.prices.CNY[priceKey];
+        const usdPrice = priceKey === null ? null : pricing.prices.USD[priceKey];
+        const priced = Boolean(cnyPrice && usdPrice);
         const thirdParty = !OFFICIAL_USAGE_PROVIDERS.has(provider);
         let routeCnyNanos = 0;
         let routeUsdNanos = 0;
         if (priced) {
-          routeCnyNanos = usageCostNanos(peakBuckets, OFFICIAL_USAGE_PRICES.CNY[priceKey].peak)
-            + usageCostNanos(offPeakBuckets, OFFICIAL_USAGE_PRICES.CNY[priceKey].offPeak);
-          routeUsdNanos = usageCostNanos(peakBuckets, OFFICIAL_USAGE_PRICES.USD[priceKey].peak)
-            + usageCostNanos(offPeakBuckets, OFFICIAL_USAGE_PRICES.USD[priceKey].offPeak);
+          routeCnyNanos = usageCostNanos(peakBuckets, cnyPrice.peak)
+            + usageCostNanos(offPeakBuckets, cnyPrice.offPeak);
+          routeUsdNanos = usageCostNanos(peakBuckets, usdPrice.peak)
+            + usageCostNanos(offPeakBuckets, usdPrice.offPeak);
           pricedTokens += tokens;
           costCnyNanos += routeCnyNanos;
           costUsdNanos += routeUsdNanos;
@@ -833,6 +1579,79 @@ window.__ModuleLoader__.load({
 
     function usageCurrencyForLocale(locale) {
       return String(locale || '').toLowerCase().startsWith('zh') ? 'CNY' : 'USD';
+    }
+
+    function usageCostForLocale(usage, locale) {
+      if (!usage) return 0;
+      const value = usageCurrencyForLocale(locale) === 'CNY' ? usage.costCnyNanos : usage.costUsdNanos;
+      return Number.isFinite(value) ? value : 0;
+    }
+
+    function sortSessionRows(rows, sort, collator, locale) {
+      const sorted = rows.slice();
+      const byId = (left, right) => (left.id < right.id ? -1 : left.id > right.id ? 1 : 0);
+      const updatedAt = row => Number(row.s && row.s.updatedAt) || 0;
+      const titleOf = row => String(row.title == null ? '' : row.title);
+      const tokensOf = row => Number(row.usage && row.usage.totalTokens) || 0;
+      if (sort === 'oldest') {
+        sorted.sort((left, right) => (
+          updatedAt(left) - updatedAt(right)
+          || collator.compare(titleOf(left), titleOf(right)) || byId(left, right)
+        ));
+      } else if (sort === 'title') {
+        sorted.sort((left, right) => (
+          collator.compare(titleOf(left), titleOf(right))
+          || updatedAt(right) - updatedAt(left) || byId(left, right)
+        ));
+      } else if (sort === 'tokens') {
+        sorted.sort((left, right) => (
+          tokensOf(right) - tokensOf(left)
+          || updatedAt(right) - updatedAt(left)
+          || collator.compare(titleOf(left), titleOf(right)) || byId(left, right)
+        ));
+      } else if (sort === 'cost') {
+        sorted.sort((left, right) => (
+          usageCostForLocale(right.usage, locale) - usageCostForLocale(left.usage, locale)
+          || tokensOf(right) - tokensOf(left)
+          || updatedAt(right) - updatedAt(left)
+          || collator.compare(titleOf(left), titleOf(right)) || byId(left, right)
+        ));
+      } else {
+        sorted.sort((left, right) => (
+          updatedAt(right) - updatedAt(left)
+          || collator.compare(titleOf(left), titleOf(right)) || byId(left, right)
+        ));
+      }
+      return sorted;
+    }
+
+    function summarizeScopeUsage(rows, locale) {
+      let totalTokens = 0;
+      let pricedTokens = 0;
+      let unpricedTokens = 0;
+      let costNanos = 0;
+      let sessions = 0;
+      let incomplete = 0;
+      for (const row of rows || []) {
+        const usage = row && row.usage;
+        if (!usage || !usage.hasUsage) continue;
+        sessions += 1;
+        totalTokens += Number(usage.totalTokens) || 0;
+        pricedTokens += Number(usage.pricedTokens) || 0;
+        unpricedTokens += Number(usage.unpricedTokens) || 0;
+        costNanos += usageCostForLocale(usage, locale);
+        if (!usage.hasProjection) incomplete += 1;
+      }
+      return {
+        hasUsage: totalTokens > 0,
+        hasPriced: pricedTokens > 0,
+        sessions,
+        totalTokens,
+        pricedTokens,
+        unpricedTokens,
+        costNanos,
+        incomplete,
+      };
     }
 
     function formatUsageCost(nanos, locale) {
@@ -906,6 +1725,24 @@ window.__ModuleLoader__.load({
         case 'atlas/workspace-not-found': return t('error.workspaceGone');
         case 'atlas/delete-failed': return t('error.deleteFailed');
         case 'atlas/unavailable': return t('error.deleteUnavailable');
+        case 'atlas/pricing-unavailable': return t('pricing.unavailable');
+        case 'atlas/invalid-pricing': return t('pricing.invalid');
+        case 'atlas/data-unavailable': return t('error.dataUnavailable');
+        case 'atlas/invalid-state': return t('error.dataInvalid');
+        case 'atlas/view-duplicate': return t('error.viewDuplicate');
+        case 'atlas/view-limit': return t('error.viewLimit');
+        case 'atlas/view-not-found': return t('error.viewNotFound');
+        case 'atlas/restore-conflict':
+        case 'atlas/session-exists': return t('error.restoreConflict');
+        case 'atlas/trash-entry-not-found': return t('error.trashEntryMissing');
+        case 'atlas/trash-failed':
+        case 'atlas/restore-failed':
+        case 'atlas/purge-failed': return t('error.trashActionFailed');
+        case 'atlas/no-session-files': return t('error.noSessionFiles');
+        case 'atlas/trash-full': return t('error.trashFull');
+        case 'atlas/export-unavailable': return t('error.exportUnavailable');
+        case 'atlas/session-not-found': return t('error.exportSessionMissing');
+        case 'atlas/too-many-exports': return t('error.exportTooMany');
         default: return t('error.generic');
       }
     }
@@ -1020,6 +1857,89 @@ window.__ModuleLoader__.load({
       }
       const value = payload.value;
       return { items: value && typeof value.items === 'object' ? value.items : {} };
+    }
+
+    /**
+     * Read or write the panel's price overrides through the authenticated
+     * Host route. The values are preferences, not session data.
+     * @param {{ action: 'read' } | { action: 'write', config: object }} body - request.
+     * @returns {Promise<{ config: object | null }>} saved settings or null when absent.
+     */
+    async function requestHostPricing(body) {
+      let response;
+      try {
+        response = await fetch('api/session-atlas/pricing', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: {
+            'content-type': 'application/json',
+            'x-dsh-atlas': '1',
+          },
+          body: JSON.stringify(body),
+        });
+      } catch (_) {
+        const error = new Error('Price settings route is unavailable');
+        error.code = 'atlas/pricing-unavailable';
+        throw error;
+      }
+      let payload = null;
+      try {
+        payload = await response.json();
+      } catch (_) {
+        payload = null;
+      }
+      if (!response.ok || !payload || payload.ok !== true) {
+        const origin = payload && payload.error;
+        const error = new Error(
+          origin && typeof origin.message === 'string'
+            ? origin.message
+            : `Price settings request failed (${response.status})`,
+        );
+        error.code = origin && typeof origin.code === 'string'
+          ? origin.code
+          : 'atlas/pricing-unavailable';
+        throw error;
+      }
+      const value = payload.value;
+      return { config: value && value.config !== undefined ? value.config : null };
+    }
+
+    async function requestHostData(body) {
+      let response;
+      try {
+        response = await fetch('api/session-atlas/data', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: {
+            'content-type': 'application/json',
+            'x-dsh-atlas': '1',
+          },
+          body: JSON.stringify(body),
+        });
+      } catch (_) {
+        const error = new Error('Workspace data route is unavailable');
+        error.code = 'atlas/data-unavailable';
+        throw error;
+      }
+      let payload = null;
+      try {
+        payload = await response.json();
+      } catch (_) {
+        payload = null;
+      }
+      if (!response.ok || !payload || payload.ok !== true) {
+        const origin = payload && payload.error;
+        const error = new Error(
+          origin && typeof origin.message === 'string'
+            ? origin.message
+            : `Workspace data request failed (${response.status})`,
+        );
+        error.code = origin && typeof origin.code === 'string'
+          ? origin.code
+          : 'atlas/data-unavailable';
+        throw error;
+      }
+      return payload.value && typeof payload.value === 'object' ? payload.value : {};
     }
 
     function useNow(interval) {
@@ -1145,6 +2065,15 @@ window.__ModuleLoader__.load({
         h('circle', { cx: 15, cy: 7, r: 1.9 }),
         h('circle', { cx: 8.5, cy: 12, r: 1.9 }),
         h('circle', { cx: 16, cy: 17, r: 1.9 })),
+      Sliders: props => h(Stroke, props,
+        h('path', { d: 'M4 6.5h5.4 M14.2 6.5H20 M4 12h8.4 M17.2 12H20 M4 17.5h3.4 M12.2 17.5H20' }),
+        h('circle', { cx: 11.8, cy: 6.5, r: 1.9 }),
+        h('circle', { cx: 14.8, cy: 12, r: 1.9 }),
+        h('circle', { cx: 9.8, cy: 17.5, r: 1.9 })),
+      Download: props => h(Stroke, props,
+        h('path', { d: 'M12 4v10.5 M7.8 10.5 12 14.7l4.2-4.2 M5 19.5h14' })),
+      History: props => h(Stroke, props,
+        h('path', { d: 'M4.6 12a7.4 7.4 0 1 0 2.1-5.2L4.6 8.8 M4.6 4.7v4.1h4.1 M12 8v4.2l2.8 1.8' })),
       Undo: props => h(Stroke, props, h('path', { d: 'M8.5 5.5 4.5 9.5l4 4 M4.8 9.5h9a5 5 0 0 1 0 10h-2.5' })),
     };
 
@@ -1209,7 +2138,7 @@ window.__ModuleLoader__.load({
         ...rest,
         ref,
         disabled: disabled || busy,
-        'aria-busy': busy || undefined,
+        'aria-busy': busy ? 'true' : undefined,
         className: cx('atlas-btn', 'atlas-btn-' + variant, size === 'sm' ? 'atlas-btn-sm' : '', className),
       },
       busy
@@ -1625,7 +2554,10 @@ window.__ModuleLoader__.load({
       }, busy ? (workingLabel || t('dialog.working')) : ''),
       h('h2', { id: titleId, className: 'atlas-dialog-title' }, title),
       description ? h('p', { id: descriptionId, className: 'atlas-dialog-desc' }, description) : null,
-      children != null ? h('div', { className: 'atlas-dialog-extra' }, children) : null,
+      children != null
+        ? h('div', { className: 'atlas-dialog-extra' },
+          ...(Array.isArray(children) ? children : [children]))
+        : null,
       input ? h('label', { className: 'atlas-field' },
         h('span', { className: 'atlas-field-label' }, input.label),
         h('input', {
@@ -1665,6 +2597,654 @@ window.__ModuleLoader__.load({
           onClick: submit,
           busy,
         }, busy ? (workingLabel || confirmLabel) : confirmLabel))));
+    }
+
+    function priceDraftFromConfig(config) {
+      const draft = {};
+      for (const currency of PRICE_CURRENCIES) {
+        const models = {};
+        for (const modelKey of PRICE_MODEL_KEYS) {
+          const rates = {};
+          for (const rateKey of PRICE_RATE_KEYS) {
+            rates[rateKey] = String(config[currency].models[modelKey][rateKey]);
+          }
+          models[modelKey] = rates;
+        }
+        draft[currency] = {
+          offPeakFactor: String(config[currency].offPeakFactor),
+          models,
+        };
+      }
+      return draft;
+    }
+
+    function priceAliasesFromConfig(config) {
+      return Object.entries(config.aliases || {}).map(([id, target]) => ({ id, target }));
+    }
+
+    function buildPriceConfigFromDraft(rates, aliases, t) {
+      const next = { version: 1, aliases: {} };
+      for (const code of PRICE_CURRENCIES) {
+        const factor = Number(rates[code].offPeakFactor);
+        if (!Number.isFinite(factor) || factor < 0 || factor > 1) {
+          throw localizedFailure(t('pricing.invalidFactor'));
+        }
+        const models = {};
+        for (const modelKey of PRICE_MODEL_KEYS) {
+          const copy = {};
+          for (const rateKey of PRICE_RATE_KEYS) {
+            const raw = String(rates[code].models[modelKey][rateKey]).trim();
+            const value = raw === '' ? NaN : Number(raw);
+            if (!Number.isFinite(value) || value < 0 || value > MAX_PRICE_RATE) {
+              throw localizedFailure(t('pricing.invalidRate'));
+            }
+            copy[rateKey] = value;
+          }
+          models[modelKey] = copy;
+        }
+        next[code] = { offPeakFactor: factor, models };
+      }
+      const seen = new Set();
+      for (const row of aliases) {
+        const id = row.id.trim();
+        if (id === '') continue;
+        if (!PRICE_ALIAS_PATTERN.test(id) || RESERVED_PRICE_ALIASES.has(id)) {
+          throw localizedFailure(t('pricing.aliasInvalid'));
+        }
+        const lower = id.toLowerCase();
+        if (seen.has(lower)) throw localizedFailure(t('pricing.aliasDuplicate'));
+        if (!PRICE_MODEL_KEYS.includes(row.target)) throw localizedFailure(t('pricing.invalidRate'));
+        seen.add(lower);
+        next.aliases[id] = row.target;
+      }
+      return next;
+    }
+
+    function PriceDialog(props) {
+      const { t, locale, config, defaultConfig, onSave, onCancel } = props;
+      const [currency, setCurrency] = useState(() => usageCurrencyForLocale(locale));
+      const [rates, setRates] = useState(() => priceDraftFromConfig(config));
+      const [aliases, setAliases] = useState(() => priceAliasesFromConfig(config));
+
+      function updateRate(modelKey, rateKey, value) {
+        setRates(previous => ({
+          ...previous,
+          [currency]: {
+            ...previous[currency],
+            models: {
+              ...previous[currency].models,
+              [modelKey]: {
+                ...previous[currency].models[modelKey],
+                [rateKey]: value,
+              },
+            },
+          },
+        }));
+      }
+
+      function updateFactor(value) {
+        setRates(previous => ({
+          ...previous,
+          [currency]: { ...previous[currency], offPeakFactor: value },
+        }));
+      }
+
+      function updateAlias(index, patch) {
+        setAliases(previous => previous.map((row, position) => (
+          position === index ? { ...row, ...patch } : row
+        )));
+      }
+
+      function addAlias() {
+        setAliases(previous => [...previous, { id: '', target: PRICE_MODEL_KEYS[0] }]);
+      }
+
+      function removeAlias(index) {
+        setAliases(previous => previous.filter((_, position) => position !== index));
+      }
+
+      function resetCurrency() {
+        const defaults = priceDraftFromConfig(defaultConfig);
+        setRates(previous => ({ ...previous, [currency]: defaults[currency] }));
+      }
+
+      async function submit() {
+        await onSave(buildPriceConfigFromDraft(rates, aliases, t));
+      }
+
+      const current = rates[currency];
+      const currencyLabel = code => (code === 'CNY' ? t('pricing.currencyCny') : t('pricing.currencyUsd'));
+      const modelLabel = key => (key === 'deepseek-flash' ? t('pricing.model.flash') : t('pricing.model.pro'));
+      const rateLabel = key => t('pricing.' + key);
+
+      return h(AtlasDialog, {
+        t,
+        title: t('pricing.title'),
+        description: t('pricing.description'),
+        confirmLabel: t('pricing.save'),
+        workingLabel: t('pricing.saving'),
+        cancelLabel: t('dialog.cancel'),
+        onConfirm: submit,
+        onCancel,
+      },
+      h('div', {
+        className: 'atlas-price-currencies',
+        role: 'group',
+        'aria-label': t('pricing.currency'),
+      },
+      PRICE_CURRENCIES.map(code => h('button', {
+        key: code,
+        type: 'button',
+        className: cx('atlas-chip', currency === code ? 'is-active' : ''),
+        'aria-pressed': currency === code,
+        onClick: () => setCurrency(code),
+      }, currencyLabel(code)))),
+      h('div', { className: 'atlas-price-section' },
+        h('div', { className: 'atlas-price-section-title' }, t('pricing.peakRates')),
+        PRICE_MODEL_KEYS.map(modelKey => h('div', { key: modelKey, className: 'atlas-price-model' },
+          h('div', { className: 'atlas-price-model-title' }, modelLabel(modelKey)),
+          h('div', { className: 'atlas-price-grid' },
+            PRICE_RATE_KEYS.map(rateKey => h('label', { key: rateKey, className: 'atlas-price-field' },
+              h('span', null, rateLabel(rateKey)),
+              h('input', {
+                className: 'atlas-input',
+                type: 'number',
+                inputMode: 'decimal',
+                min: '0',
+                max: String(MAX_PRICE_RATE),
+                step: 'any',
+                value: current.models[modelKey][rateKey],
+                'aria-label': `${modelLabel(modelKey)} · ${rateLabel(rateKey)}`,
+                'data-atlas-autofocus': modelKey === PRICE_MODEL_KEYS[0]
+                  && rateKey === PRICE_RATE_KEYS[0] ? 'true' : undefined,
+                onChange: event => updateRate(modelKey, rateKey, event.target.value),
+              }))))))),
+      h('label', { className: 'atlas-price-field atlas-price-factor' },
+        h('span', null, t('pricing.factor')),
+        h('input', {
+          className: 'atlas-input',
+          type: 'number',
+          inputMode: 'decimal',
+          min: '0',
+          max: '1',
+          step: 'any',
+          value: current.offPeakFactor,
+          onChange: event => updateFactor(event.target.value),
+        })),
+      h('p', { className: 'atlas-price-hint' }, t('pricing.factorHint')),
+      h('div', { className: 'atlas-price-section atlas-price-aliases' },
+        h('div', { className: 'atlas-price-section-title' }, t('pricing.aliases')),
+        h('p', { className: 'atlas-price-hint' }, t('pricing.aliasesHint')),
+        aliases.length > 0
+          ? aliases.map((row, index) => {
+            const rowLabel = row.id.trim() || `#${index + 1}`;
+            return h('div', { key: index, className: 'atlas-price-alias-row' },
+              h('input', {
+                className: 'atlas-input',
+                type: 'text',
+                value: row.id,
+                placeholder: 'deepseek-v4.1-flash',
+                spellCheck: false,
+                autoComplete: 'off',
+                'aria-label': `${t('pricing.aliasModel')} ${rowLabel}`,
+                onChange: event => updateAlias(index, { id: event.target.value }),
+              }),
+              h('div', { className: 'atlas-sort atlas-price-alias-select' },
+                h('select', {
+                  className: 'atlas-select',
+                  value: row.target,
+                  'aria-label': `${t('pricing.aliasTarget')} ${rowLabel}`,
+                  onChange: event => updateAlias(index, { target: event.target.value }),
+                }, PRICE_MODEL_KEYS.map(modelKey => h('option', {
+                  key: modelKey,
+                  value: modelKey,
+                }, modelLabel(modelKey)))),
+                h(Icon.ChevronDown, { size: 13, className: 'atlas-select-arrow' })),
+              h(IconButton, {
+                icon: Icon.Trash,
+                label: `${t('pricing.aliasRemove')} ${rowLabel}`,
+                onClick: () => removeAlias(index),
+              }));
+          })
+          : h('p', { className: 'atlas-price-empty' }, t('pricing.aliasEmpty')),
+        h('div', { className: 'atlas-price-actions-row' },
+          h(Button, {
+            variant: 'ghost',
+            size: 'sm',
+            icon: Icon.Plus,
+            onClick: addAlias,
+          }, t('pricing.aliasAdd')),
+          h(Button, {
+            variant: 'ghost',
+            size: 'sm',
+            icon: Icon.Undo,
+            title: t('pricing.resetTitle'),
+            onClick: resetCurrency,
+          }, t('pricing.reset')))),
+      h('p', { className: 'atlas-price-note' }, t('pricing.storageNote')));
+    }
+
+    function TagEditor({ t, tags, onAdd, onRemove, disabled }) {
+      const [value, setValue] = useState('');
+      const [busy, setBusy] = useState(false);
+      const [error, setError] = useState(null);
+
+      async function add(raw) {
+        if (busy || disabled) return;
+        const name = cleanTagName(raw);
+        if (name === null) {
+          setError(t('tags.invalid'));
+          return;
+        }
+        if (tags.some(tag => tag.toLowerCase() === name.toLowerCase())) {
+          setValue('');
+          return;
+        }
+        if (tags.length >= MAX_TAGS_PER_SESSION) {
+          setError(t('tags.limit'));
+          return;
+        }
+        setBusy(true);
+        setError(null);
+        try {
+          await onAdd(name);
+          setValue('');
+        } catch (failure) {
+          setError(readableFailure(failure, t));
+        } finally {
+          setBusy(false);
+        }
+      }
+
+      async function remove(tag) {
+        if (busy || disabled) return;
+        setBusy(true);
+        setError(null);
+        try {
+          await onRemove(tag);
+        } catch (failure) {
+          setError(readableFailure(failure, t));
+        } finally {
+          setBusy(false);
+        }
+      }
+
+      const locked = busy || disabled;
+      return h('section', {
+        className: 'atlas-inspector-section atlas-tags-section',
+        'aria-label': t('tags.section'),
+      },
+      h('h3', { className: 'atlas-section-title' }, t('tags.section')),
+      tags.length > 0
+        ? h('div', { className: 'atlas-tag-list' }, tags.map(tag => h('span', {
+          key: tag,
+          className: 'atlas-tag-pill',
+        },
+        h('span', null, tag),
+        h('button', {
+          type: 'button',
+          className: 'atlas-tag-remove',
+          'aria-label': t('tags.remove', { tag }),
+          title: t('tags.remove', { tag }),
+          disabled: locked,
+          onClick: () => remove(tag),
+        }, h(Icon.Close, { size: 10 })))))
+        : h('p', { className: 'atlas-tags-empty' }, t('tags.empty')),
+      h('div', { className: 'atlas-tags-form' },
+        h('input', {
+          className: 'atlas-input atlas-tags-input',
+          type: 'text',
+          value,
+          placeholder: t('tags.placeholder'),
+          'aria-label': t('tags.placeholder'),
+          maxLength: MAX_TAG_LENGTH + 8,
+          spellCheck: false,
+          autoComplete: 'off',
+          disabled: locked,
+          onChange: (event) => {
+            setValue(event.target.value);
+            if (error) setError(null);
+          },
+          onKeyDown: (event) => {
+            if (event.key !== 'Enter') return;
+            if (event.nativeEvent && event.nativeEvent.isComposing) return;
+            event.preventDefault();
+            add(value);
+          },
+        }),
+        h(Button, {
+          variant: 'secondary',
+          size: 'sm',
+          icon: Icon.Plus,
+          disabled: locked,
+          busy,
+          onClick: () => add(value),
+        }, t('tags.add'))),
+      error ? h('p', { className: 'atlas-tags-error', role: 'alert' }, error) : null);
+    }
+
+    function TagBulkEditor({ t, count, onAdd, onRemove, disabled }) {
+      const [value, setValue] = useState('');
+      const [busy, setBusy] = useState(null);
+      const [error, setError] = useState(null);
+
+      async function run(mode) {
+        if (busy || disabled) return;
+        const name = cleanTagName(value);
+        if (name === null) {
+          setError(t('tags.invalid'));
+          return;
+        }
+        setBusy(mode);
+        setError(null);
+        try {
+          if (mode === 'add') await onAdd(name);
+          else await onRemove(name);
+          setValue('');
+        } catch (failure) {
+          setError(readableFailure(failure, t));
+        } finally {
+          setBusy(null);
+        }
+      }
+
+      const locked = Boolean(busy) || disabled;
+      return h('section', {
+        className: 'atlas-inspector-section atlas-tags-section',
+        'aria-label': t('tags.section'),
+      },
+      h('h3', { className: 'atlas-section-title' }, t('tags.section')),
+      h('div', { className: 'atlas-tags-form' },
+        h('input', {
+          className: 'atlas-input atlas-tags-input',
+          type: 'text',
+          value,
+          placeholder: t('tags.bulkPlaceholder'),
+          'aria-label': t('tags.bulkPlaceholder'),
+          maxLength: MAX_TAG_LENGTH + 8,
+          spellCheck: false,
+          autoComplete: 'off',
+          disabled: locked,
+          onChange: (event) => {
+            setValue(event.target.value);
+            if (error) setError(null);
+          },
+          onKeyDown: (event) => {
+            if (event.key !== 'Enter') return;
+            if (event.nativeEvent && event.nativeEvent.isComposing) return;
+            event.preventDefault();
+            run('add');
+          },
+        })),
+      h('div', { className: 'atlas-tags-bulk-actions' },
+        h(Button, {
+          variant: 'secondary',
+          size: 'sm',
+          icon: Icon.Plus,
+          disabled: locked || count === 0,
+          busy: busy === 'add',
+          onClick: () => run('add'),
+        }, t('tags.bulkAdd')),
+        h(Button, {
+          variant: 'ghost',
+          size: 'sm',
+          icon: Icon.Close,
+          disabled: locked || count === 0,
+          busy: busy === 'remove',
+          onClick: () => run('remove'),
+        }, t('tags.bulkRemove'))),
+      error ? h('p', { className: 'atlas-tags-error', role: 'alert' }, error) : null);
+    }
+
+    function TrashDialog({ t, locale, entries, busy, onRestore, onPurge, onEmpty, onClose }) {
+      const boxRef = useRef(null);
+      const closeRef = useRef(null);
+      const returnFocusRef = useRef(null);
+      const titleId = useId();
+      const descriptionId = useId();
+      useFocusTrap(boxRef, true, () => { if (!busy) onClose(); });
+      useEffect(() => {
+        returnFocusRef.current = document.activeElement;
+        const target = closeRef.current;
+        if (target && typeof target.focus === 'function') {
+          try {
+            target.focus({ preventScroll: true });
+          } catch (_) {
+            target.focus();
+          }
+        }
+        return () => {
+          const previous = returnFocusRef.current;
+          if (previous && previous.isConnected && typeof previous.focus === 'function') {
+            try {
+              previous.focus({ preventScroll: true });
+            } catch (_) {
+              previous.focus();
+            }
+          }
+        };
+      }, []);
+
+      return h('div', {
+        className: 'atlas-overlay',
+        onPointerDown: (event) => {
+          if (event.target === event.currentTarget && !busy) onClose();
+        },
+      },
+      h('div', {
+        className: 'atlas-dialog atlas-trash-dialog',
+        role: 'dialog',
+        'aria-modal': 'true',
+        'aria-labelledby': titleId,
+        'aria-describedby': descriptionId,
+        'aria-busy': busy ? 'true' : undefined,
+        ref: boxRef,
+        tabIndex: -1,
+      },
+      h('div', { className: 'atlas-dialog-head' },
+        h('h2', { id: titleId, className: 'atlas-dialog-title' },
+          t('top.trashCount', { count: entries.length })),
+        h(IconButton, {
+          ref: closeRef,
+          icon: Icon.Close,
+          label: t('trash.close'),
+          disabled: busy,
+          onClick: onClose,
+        })),
+      h('p', { id: descriptionId, className: 'atlas-dialog-desc' }, t('trash.description')),
+      entries.length === 0
+        ? h('div', { className: 'atlas-trash-empty' },
+          h('strong', null, t('trash.emptyTitle')),
+          h('span', null, t('trash.emptyBody')))
+        : h('div', { className: 'atlas-trash-list' }, entries.map(entry => h('div', {
+          key: entry.id,
+          className: 'atlas-trash-entry',
+        },
+        h('div', { className: 'atlas-trash-entry-main' },
+          h('div', { className: 'atlas-trash-entry-title' }, entry.title || entry.sessionId),
+          h('div', { className: 'atlas-trash-entry-meta' },
+            h('code', { className: 'atlas-trash-entry-id', title: entry.sessionId }, entry.sessionId),
+            h('span', { className: 'atlas-meta-sep', 'aria-hidden': 'true' }, '·'),
+            h('span', null, t('trash.movedAt', {
+              time: formatAbsolute(entry.movedAt, locale) || formatRelative(entry.movedAt, Date.now(), locale),
+            })),
+            h('span', { className: 'atlas-meta-sep', 'aria-hidden': 'true' }, '·'),
+            h('span', null, entry.workspaceTitle
+              ? t('trash.workspace', { workspace: entry.workspaceTitle })
+              : t('trash.unfiled')))),
+        h('div', { className: 'atlas-trash-entry-actions' },
+          h(Button, {
+            variant: 'secondary',
+            size: 'sm',
+            icon: Icon.Restore,
+            'aria-label': t('trash.restoreOne', { title: entry.title || entry.sessionId }),
+            disabled: busy,
+            busy: busy === entry.id,
+            onClick: () => onRestore(entry),
+          }, t('trash.restore')),
+          h(Button, {
+            variant: 'ghost',
+            size: 'sm',
+            icon: Icon.Trash,
+            'aria-label': t('trash.purgeOne', { title: entry.title || entry.sessionId }),
+            disabled: busy,
+            onClick: () => onPurge(entry),
+          }, t('trash.purge')))))),
+      h('div', { className: 'atlas-dialog-actions atlas-trash-foot' },
+        busy ? h('span', { className: 'atlas-trash-busy', role: 'status' },
+          h('span', { className: 'atlas-spinner', 'aria-hidden': 'true' }),
+          t('trash.working')) : null,
+        entries.length > 0 ? h(Button, {
+          variant: 'ghost',
+          icon: Icon.Trash,
+          className: 'atlas-trash-empty-btn',
+          disabled: busy,
+          onClick: onEmpty,
+        }, t('trash.empty')) : null,
+        h(Button, {
+          variant: 'secondary',
+          disabled: busy,
+          onClick: onClose,
+        }, t('trash.close')))));
+    }
+
+    function AuditDialog({ t, locale, entries, loading, total, error, onRefresh, onClose }) {
+      const boxRef = useRef(null);
+      const closeRef = useRef(null);
+      const returnFocusRef = useRef(null);
+      const titleId = useId();
+      useFocusTrap(boxRef, true, onClose);
+      useEffect(() => {
+        returnFocusRef.current = document.activeElement;
+        const target = closeRef.current;
+        if (target && typeof target.focus === 'function') {
+          try {
+            target.focus({ preventScroll: true });
+          } catch (_) {
+            target.focus();
+          }
+        }
+        return () => {
+          const previous = returnFocusRef.current;
+          if (previous && previous.isConnected && typeof previous.focus === 'function') {
+            try {
+              previous.focus({ preventScroll: true });
+            } catch (_) {
+              previous.focus();
+            }
+          }
+        };
+      }, []);
+      const actionLabel = (action) => {
+        const key = `audit.action.${action}`;
+        const translated = t(key);
+        return translated === key ? action : translated;
+      };
+      return h('div', {
+        className: 'atlas-overlay',
+        onPointerDown: (event) => {
+          if (event.target === event.currentTarget) onClose();
+        },
+      },
+      h('div', {
+        className: 'atlas-dialog atlas-audit-dialog',
+        role: 'dialog',
+        'aria-modal': 'true',
+        'aria-labelledby': titleId,
+        'aria-busy': loading || undefined,
+        ref: boxRef,
+        tabIndex: -1,
+      },
+      h('div', { className: 'atlas-dialog-head' },
+        h('h2', { id: titleId, className: 'atlas-dialog-title' }, t('audit.title')),
+        h(IconButton, {
+          ref: closeRef,
+          icon: Icon.Close,
+          label: t('audit.close'),
+          onClick: onClose,
+        })),
+      h('p', { className: 'atlas-dialog-desc' }, t('audit.description')),
+      h('div', { className: 'atlas-audit-body' },
+        loading && entries.length === 0
+          ? h('p', { className: 'atlas-audit-state' }, t('audit.loading'))
+          : error
+            ? h('p', { className: 'atlas-audit-state is-error', role: 'alert' }, error)
+            : entries.length === 0
+              ? h('p', { className: 'atlas-audit-state' }, t('audit.empty'))
+              : entries.map(entry => {
+                const action = actionLabel(entry.action);
+                const outcome = t(`audit.outcome.${entry.outcome || 'success'}`);
+                const sessionIds = Array.isArray(entry.sessionIds) ? entry.sessionIds : [];
+                const entryIds = Array.isArray(entry.entryIds) ? entry.entryIds : [];
+                const ids = sessionIds.length > 0 ? sessionIds : entryIds;
+                return h('div', { key: entry.id || `${entry.time}-${entry.action}`, className: 'atlas-audit-entry' },
+                  h('div', { className: 'atlas-audit-entry-head' },
+                    h('strong', { className: 'atlas-audit-action' }, action),
+                    h('span', { className: `atlas-audit-outcome is-${entry.outcome || 'success'}` }, outcome),
+                    h('time', { className: 'atlas-audit-time' }, formatAbsolute(entry.time, locale))),
+                  h('div', { className: 'atlas-audit-entry-meta' },
+                    entry.workspaceTitle || entry.workspaceId
+                      ? h('span', null, t('audit.workspace', { title: entry.workspaceTitle || entry.workspaceId }))
+                      : Array.isArray(entry.workspaces) && entry.workspaces.length > 0
+                        ? h('span', null, t('audit.workspaces', { count: entry.workspaces.length }))
+                        : null,
+                    sessionIds.length > 0
+                      ? h('span', null, t('audit.sessions', { count: sessionIds.length }))
+                      : entry.entryIds?.length > 0
+                        ? h('span', null, t('audit.total', { count: entry.entryIds.length }))
+                        : null),
+                  ids.length > 0
+                    ? h('div', { className: 'atlas-audit-entry-ids', title: ids.join('\n') },
+                      t('audit.ids', { ids: `${ids.slice(0, 3).join(', ')}${ids.length > 3 ? '…' : ''}` }))
+                    : null);
+              })),
+      h('div', { className: 'atlas-dialog-actions atlas-trash-foot' },
+        total > entries.length
+          ? h('span', { className: 'atlas-audit-total' }, t('audit.total', { count: total }))
+          : null,
+        h(Button, {
+          variant: 'secondary',
+          icon: Icon.History,
+          disabled: loading,
+          busy: loading,
+          onClick: onRefresh,
+        }, t('audit.refresh')),
+        h(Button, {
+          variant: 'secondary',
+          onClick: onClose,
+        }, t('audit.close')))));
+    }
+
+    function ExportDialog({ t, count, onExport, onCancel }) {
+      const [format, setFormat] = useState('markdown');
+      return h(AtlasDialog, {
+        t,
+        title: count === 1 ? t('export.titleOne') : t('export.title'),
+        description: t('export.description'),
+        confirmLabel: t('export.confirm'),
+        workingLabel: t('export.working'),
+        cancelLabel: t('dialog.cancel'),
+        onConfirm: () => onExport(format),
+        onCancel,
+      },
+      h('div', {
+        className: 'atlas-export-formats',
+        role: 'radiogroup',
+        'aria-label': t('export.format'),
+      }, EXPORT_FORMATS.map(option => h('label', {
+        key: option.value,
+        className: cx('atlas-export-option', format === option.value ? 'is-active' : ''),
+      },
+      h('input', {
+        type: 'radio',
+        name: 'atlas-export-format',
+        value: option.value,
+        checked: format === option.value,
+        onChange: () => setFormat(option.value),
+      }),
+      h('span', { className: 'atlas-export-option-text' },
+        h('strong', null, t(option.label)),
+        h('span', null, t(option.hint)))))));
     }
 
     function SessionRow(props) {
@@ -1745,6 +3325,13 @@ window.__ModuleLoader__.load({
       h('span', { className: 'atlas-row-titleline' },
         h(StatusDot, { state: status }),
         h('span', { className: 'atlas-row-title' }, row.title),
+        row.tags && row.tags.length > 0
+          ? h('span', { className: 'atlas-row-tags' },
+            row.tags.slice(0, 2).map(tag => h('span', { key: tag, className: 'atlas-row-tag' }, tag)),
+            row.tags.length > 2
+              ? h('span', { className: 'atlas-row-tag is-more' }, `+${row.tags.length - 2}`)
+              : null)
+          : null,
         row.pinned ? h(Icon.Pin, { size: 12, className: 'atlas-row-pin' }) : null,
         row.migration ? h('span', { className: 'atlas-row-flag' }, t('tag.migration')) : null),
       h('span', { className: 'atlas-row-meta' }, metaNodes)),
@@ -1836,7 +3423,7 @@ window.__ModuleLoader__.load({
         h('div', { className: 'atlas-info-value' }, children));
     }
 
-    function UsageSection({ usage, t, locale, loadState }) {
+    function UsageSection({ usage, t, locale, loadState, customPrices }) {
       const currency = usageCurrencyForLocale(locale);
       const hasUsage = Boolean(usage && usage.hasUsage);
       const costNanos = usage
@@ -1907,7 +3494,9 @@ window.__ModuleLoader__.load({
                     h('span', { className: 'atlas-usage-model-cost' }, modelCost)));
               }))) : null,
           usage.hasProjection && usage.hasPriced
-            ? h('p', { className: 'atlas-usage-note' }, t('inspector.costNote'))
+            ? h('p', {
+              className: 'atlas-usage-note',
+            }, t(customPrices ? 'inspector.costCustom' : 'inspector.costNote'))
             : null,
           usage.hasProjection && usage.hasPriced && usage.hasThirdPartyPriced
             ? h('p', { className: 'atlas-usage-note' }, t('inspector.costThirdParty'))
@@ -1928,7 +3517,8 @@ window.__ModuleLoader__.load({
       const {
         row, t, locale, now, pending, systemBusy, showClose, closeRef, onClose,
         onOpen, onRename, onFork, onCopyId, onPin, onArchive, onRestore, onDelete,
-        onViewCollection, canViewCollection, usageLoad,
+        onTrash, onExport, onViewCollection, canViewCollection, usageLoad, customPrices,
+        tags, onAddTag, onRemoveTag,
       } = props;
       const status = statusOf(row);
       const relative = formatRelative(row.s.updatedAt, now, locale);
@@ -1972,6 +3562,9 @@ window.__ModuleLoader__.load({
           h(Button, {
             variant: 'secondary', icon: Icon.Copy, onClick: onCopyId,
           }, t('inspector.copyId')),
+          h(Button, {
+            variant: 'secondary', icon: Icon.Download, onClick: onExport, disabled: systemBusy,
+          }, t('actions.export')),
           row.archived ? null : h(Button, {
             variant: 'secondary', icon: Icon.Pin, onClick: onPin, disabled: busy,
           }, row.pinned ? t('inspector.unpin') : t('inspector.pin'))),
@@ -1984,10 +3577,23 @@ window.__ModuleLoader__.load({
         h('div', { className: 'atlas-quiet-sep', 'aria-hidden': 'true' }),
         h('button', {
           type: 'button',
+          className: 'atlas-quiet',
+          disabled: busy,
+          onClick: onTrash,
+        }, h(Icon.Trash, { size: 15 }), h('span', null, t('trash.move'))),
+        h('button', {
+          type: 'button',
           className: 'atlas-quiet-danger',
           disabled: busy,
           onClick: onDelete,
         }, h(Icon.Trash, { size: 15 }), h('span', null, t('inspector.delete'))),
+        h(TagEditor, {
+          t,
+          tags: tags || [],
+          onAdd: onAddTag,
+          onRemove: onRemoveTag,
+          disabled: busy,
+        }),
         h('section', { className: 'atlas-inspector-section' },
           h('h3', { className: 'atlas-section-title' }, t('inspector.workspaceSection')),
           h('div', { className: 'atlas-inspector-workspace' },
@@ -2016,13 +3622,20 @@ window.__ModuleLoader__.load({
               ? h(InfoRow, { label: t('inspector.agentPreset') }, h('code', { className: 'atlas-code' }, row.preset))
               : null,
             h(InfoRow, { label: t('inspector.sessionId') }, h('code', { className: 'atlas-code atlas-code-wrap' }, row.id)))),
-        h(UsageSection, { usage: row.usage, t, locale, loadState: usageLoad }));
+        h(UsageSection, {
+          usage: row.usage,
+          t,
+          locale,
+          loadState: usageLoad,
+          customPrices,
+        }));
     }
 
     function BulkInspector(props) {
       const {
         rows, t, progress, busy, systemBusy, showClose, closeRef, onClose,
-        onPin, onUnpin, onArchive, onRestore, onDelete, onClear,
+        onPin, onUnpin, onArchive, onRestore, onDelete, onClear, onTrash, onExport,
+        onTagAdd, onTagRemove,
       } = props;
       const count = rows.length;
       const active = rows.filter(row => !row.archived).length;
@@ -2068,6 +3681,19 @@ window.__ModuleLoader__.load({
             onClick: onRestore,
             disabled: locked || restoreCount === 0,
           }, t('bulk.restore', { count: restoreCount }))),
+        h('div', { className: 'atlas-bulk-extra-actions' },
+          h(Button, {
+            variant: 'secondary',
+            icon: Icon.Download,
+            onClick: onExport,
+            disabled: locked,
+          }, t('actions.export')),
+          h(Button, {
+            variant: 'secondary',
+            icon: Icon.Trash,
+            onClick: onTrash,
+            disabled: locked,
+          }, t('trash.moveBulk', { count }))),
         progress ? h('div', {
           className: 'atlas-progress',
           role: 'progressbar',
@@ -2082,6 +3708,13 @@ window.__ModuleLoader__.load({
           h('span', { className: 'atlas-progress-fraction' }, progress.done + ' / ' + progress.total)),
         h('div', { className: 'atlas-progress-track' },
           h('div', { className: 'atlas-progress-fill', style: { width: percent + '%' } }))) : null,
+        h(TagBulkEditor, {
+          t,
+          count,
+          onAdd: onTagAdd,
+          onRemove: onTagRemove,
+          disabled: locked,
+        }),
         h('button', {
           type: 'button',
           className: 'atlas-quiet-danger',
@@ -2125,6 +3758,9 @@ window.__ModuleLoader__.load({
       const locale = actions.getLocale();
       const searchSessions = actions.searchSessions;
       const loadSessionUsage = actions.loadSessionUsage;
+      const loadPrices = actions.loadPrices;
+      const storePrices = actions.savePrices;
+      const loadData = actions.loadData;
       const now = useNow(60000);
       const rootRef = useRef(null);
       const listRef = useRef(null);
@@ -2160,9 +3796,29 @@ window.__ModuleLoader__.load({
       const [contentSearch, setContentSearch] = useState({ query: '', status: 'idle', items: [] });
       const [usageLoads, setUsageLoads] = useState(() => ({}));
       const [usageFallback, setUsageFallback] = useState(() => ({}));
+      const [pricing, setPricing] = useState(() => createDefaultPriceConfig());
+      const [pricingReady, setPricingReady] = useState(false);
+      const [tagsBySession, setTagsBySession] = useState(() => ({}));
+      const [views, setViews] = useState(() => []);
+      const [selectedViewId, setSelectedViewId] = useState('');
+      const [trashEntries, setTrashEntries] = useState(() => []);
+      const [dataReady, setDataReady] = useState(false);
+      const [dataError, setDataError] = useState(null);
+      const [advanced, setAdvanced] = useState(() => emptyAdvancedFilters());
+      const [advancedOpen, setAdvancedOpen] = useState(false);
+      const [trashBusy, setTrashBusy] = useState(null);
+      const [auditEntries, setAuditEntries] = useState(() => []);
+      const [auditLoading, setAuditLoading] = useState(false);
+      const [auditTotal, setAuditTotal] = useState(0);
+      const [auditError, setAuditError] = useState(null);
 
       const loading = sessionState.phase !== 'ready' || wsState.phase !== 'ready';
       const workspaceItems = Array.isArray(wsState.items) ? wsState.items : EMPTY_WORKSPACES.items;
+      const pricingTable = useMemo(
+        () => (isDefaultPriceConfig(pricing) ? DEFAULT_USAGE_PRICING : buildUsagePricing(pricing)),
+        [pricing],
+      );
+      const customPrices = useMemo(() => !isDefaultPriceConfig(pricing), [pricing]);
 
       const workspaceById = useMemo(() => {
         const map = new Map();
@@ -2196,7 +3852,7 @@ window.__ModuleLoader__.load({
           const tokenUsage = summary.projectionValues ? summary.projectionValues.tokenUsage : undefined;
           const summaryAtlasUsage = summary.projectionValues ? summary.projectionValues.atlasUsage : undefined;
           const atlasUsage = summaryAtlasUsage !== undefined ? summaryAtlasUsage : usageFallback[id];
-          const usage = deriveUsageView(tokenUsage, atlasUsage);
+          const usage = deriveUsageView(tokenUsage, atlasUsage, pricingTable);
           output.push({
             id,
             s: summary,
@@ -2214,6 +3870,7 @@ window.__ModuleLoader__.load({
             unread: Boolean(live && live.completionUnread),
             preset: typeof presetRaw === 'string' ? presetRaw : null,
             usage,
+            tags: tagsBySession[id] || [],
             shortId: shortSessionId(id),
             migration: summary.formatStatus === 'migration-required',
           });
@@ -2221,7 +3878,7 @@ window.__ModuleLoader__.load({
         return output;
       }, [
         sessionState, statusMap, membership, workspaceById, usageFallback,
-        wsState.pinnedSessionIds, wsState.archivedSessionIds,
+        wsState.pinnedSessionIds, wsState.archivedSessionIds, pricingTable, tagsBySession,
       ]);
 
       const rowsById = useMemo(() => {
@@ -2257,14 +3914,18 @@ window.__ModuleLoader__.load({
 
       const tokens = useMemo(() => queryTokens(query), [query]);
       const rawTokens = useMemo(() => query.trim().split(/\s+/).filter(Boolean), [query]);
+      const advancedRows = useMemo(
+        () => scopeRows.filter(row => matchesAdvancedFilters(row, advanced)),
+        [scopeRows, advanced],
+      );
 
       const queryRows = useMemo(() => (
-        tokens.length === 0 ? scopeRows : scopeRows.filter(row => rowMatches(row, tokens, workspaceById))
-      ), [scopeRows, tokens, workspaceById]);
+        tokens.length === 0 ? advancedRows : advancedRows.filter(row => rowMatches(row, tokens, workspaceById))
+      ), [advancedRows, tokens, workspaceById]);
 
       const scopeFilteredRows = useMemo(
-        () => scopeRows.filter(row => matchesFilter(row, filter)),
-        [scopeRows, filter],
+        () => advancedRows.filter(row => matchesFilter(row, filter)),
+        [advancedRows, filter],
       );
       const scopeFilteredIds = useMemo(
         () => new Set(scopeFilteredRows.map(row => row.id)),
@@ -2287,28 +3948,10 @@ window.__ModuleLoader__.load({
         [queryRows, filter],
       );
       const collator = useMemo(() => makeCollator(locale), [locale]);
-      const sortedRows = useMemo(() => {
-        const sorted = filteredRows.slice();
-        const byId = (left, right) => (left.id < right.id ? -1 : left.id > right.id ? 1 : 0);
-        if (sort === 'oldest') {
-          sorted.sort((left, right) => (
-            (Number(left.s.updatedAt) || 0) - (Number(right.s.updatedAt) || 0)
-            || collator.compare(left.title, right.title) || byId(left, right)
-          ));
-        } else if (sort === 'title') {
-          sorted.sort((left, right) => (
-            collator.compare(left.title, right.title)
-            || (Number(right.s.updatedAt) || 0) - (Number(left.s.updatedAt) || 0)
-            || byId(left, right)
-          ));
-        } else {
-          sorted.sort((left, right) => (
-            (Number(right.s.updatedAt) || 0) - (Number(left.s.updatedAt) || 0)
-            || collator.compare(left.title, right.title) || byId(left, right)
-          ));
-        }
-        return sorted;
-      }, [filteredRows, sort, collator]);
+      const sortedRows = useMemo(
+        () => sortSessionRows(filteredRows, sort, collator, locale),
+        [filteredRows, sort, collator, locale],
+      );
 
       const visibleRows = sortedRows;
       const visibleIds = useMemo(() => new Set(visibleRows.map(row => row.id)), [visibleRows]);
@@ -2320,6 +3963,45 @@ window.__ModuleLoader__.load({
       const activeCheckedCount = checkedRows.reduce((count, row) => count + (row.archived ? 0 : 1), 0);
       const candidate = inspectedId != null ? (rowsById.get(inspectedId) || null) : null;
       const inspectedRow = candidate && visibleIds.has(candidate.id) ? candidate : (visibleRows[0] || null);
+      const activeView = views.find(view => view.id === selectedViewId) || null;
+      const tagOptions = useMemo(() => {
+        const byLower = new Map();
+        for (const row of rows) {
+          for (const tag of row.tags || []) {
+            if (!byLower.has(tag.toLowerCase())) byLower.set(tag.toLowerCase(), tag);
+          }
+        }
+        for (const tag of advanced.tags) {
+          if (!byLower.has(tag.toLowerCase())) byLower.set(tag.toLowerCase(), tag);
+        }
+        return [...byLower.values()].sort((left, right) => collator.compare(left, right));
+      }, [rows, advanced.tags, collator]);
+      const modelOptions = useMemo(() => {
+        const names = new Set();
+        for (const row of rows) {
+          for (const model of row.usage && Array.isArray(row.usage.models) ? row.usage.models : []) {
+            if (model && typeof model.model === 'string' && model.model) names.add(model.model);
+          }
+        }
+        if (advanced.model) names.add(advanced.model);
+        return [...names].sort((left, right) => collator.compare(left, right));
+      }, [rows, advanced.model, collator]);
+      const presetOptions = useMemo(() => {
+        const names = new Set();
+        for (const row of rows) if (row.preset) names.add(row.preset);
+        if (advanced.preset) names.add(advanced.preset);
+        return [...names].sort((left, right) => collator.compare(left, right));
+      }, [rows, advanced.preset, collator]);
+      const advancedCount = countAdvancedFilters(advanced);
+      const minTokensNumber = String(advanced.minTokens).trim() === ''
+        ? null
+        : Number(advanced.minTokens);
+      const maxTokensNumber = String(advanced.maxTokens).trim() === ''
+        ? null
+        : Number(advanced.maxTokens);
+      const invalidTokenRange = minTokensNumber !== null && maxTokensNumber !== null
+        && Number.isFinite(minTokensNumber) && Number.isFinite(maxTokensNumber)
+        && minTokensNumber > maxTokensNumber;
 
       const q = query.trim();
       const contentPending = q.length >= 2 && (contentSearch.query !== q || contentSearch.status === 'loading');
@@ -2352,6 +4034,11 @@ window.__ModuleLoader__.load({
         return { total: scopeRows.length, running, pinned, archived };
       }, [scopeRows]);
 
+      const scopeUsage = useMemo(
+        () => summarizeScopeUsage(scopeRows, locale),
+        [scopeRows, locale],
+      );
+
       const workspaceRows = selectedWorkspace ? (grouped.get(selectedWorkspace.workspaceId) || []) : [];
       const workspaceHasActiveSessions = workspaceRows.some(row => !row.archived);
       const operationLocked = bulkBusy || scopeBusy !== null;
@@ -2380,15 +4067,58 @@ window.__ModuleLoader__.load({
         };
       }, []);
 
+      // Price overrides are optional. The built-in prices stay usable until
+      // the Host answers, and a missing or malformed file falls back to them.
+      useEffect(() => {
+        if (typeof loadPrices !== 'function') {
+          setPricingReady(true);
+          return undefined;
+        }
+        let cancelled = false;
+        loadPrices().then(config => {
+          if (cancelled || !config) return;
+          const normalized = normalizeClientPriceConfig(config);
+          if (normalized) setPricing(normalized);
+        }).catch(() => {
+          // The panel keeps the official prices when the route is unavailable.
+        }).then(() => {
+          if (!cancelled) setPricingReady(true);
+        });
+        return () => { cancelled = true; };
+      }, [loadPrices]);
+
+      // Tags, saved views, and the recycle bin live in the Host-owned state
+      // store. A missing route only disables these extras; the session list
+      // itself stays usable.
+      useEffect(() => {
+        if (typeof loadData !== 'function') {
+          setDataReady(true);
+          return undefined;
+        }
+        let cancelled = false;
+        loadData().then((value) => {
+          if (cancelled) return;
+          applyDataState(value && value.state);
+          setDataError(null);
+        }).catch((failure) => {
+          if (cancelled) return;
+          setDataError(describeError(failure, t));
+        }).then(() => {
+          if (!cancelled) setDataReady(true);
+        });
+        return () => { cancelled = true; };
+      }, [loadData]);
+
       // Sessions whose usage was cached before the usage projection was
       // registered have tokenUsage but no atlasUsage in their list summary. The
       // Session manager may already consider their projection baseline loaded,
       // so read just this projection through the authenticated usage route
-      // and keep the result as a local fallback. Visible rows are read in
-      // small batches; the conversation itself is never opened.
+      // and keep the result as a local fallback. Scope rows are read in small
+      // batches so scope totals and cost sorting cover more than the first page;
+      // the conversation itself is never opened.
       useEffect(() => {
         const queued = [];
-        const displayed = visibleRows.slice(0, listLimit);
+        const displayed = scopeRows;
         for (const row of displayed) {
           if (!row.usage || !row.usage.hasUsage || row.usage.hasProjection) continue;
           if (usageAttemptedRef.current.has(row.id)) continue;
@@ -2412,7 +4142,7 @@ window.__ModuleLoader__.load({
         void (async () => {
           try {
             while (usageQueueRef.current.length > 0) {
-              const batch = usageQueueRef.current.splice(0, 8);
+              const batch = usageQueueRef.current.splice(0, 20);
               let result = null;
               let failed = false;
               try {
@@ -2450,7 +4180,7 @@ window.__ModuleLoader__.load({
             usageRunningRef.current = false;
           }
         })();
-      }, [visibleRows, listLimit, loadSessionUsage]);
+      }, [scopeRows, loadSessionUsage]);
 
       // ---------------------------------------------------------- viewport mode
 
@@ -2614,6 +4344,344 @@ window.__ModuleLoader__.load({
           detail: detail == null ? null : detail,
           action: action || null,
         });
+      }
+
+      async function persistPricing(config) {
+        if (typeof storePrices !== 'function') throw localizedFailure(t('pricing.unavailable'));
+        const saved = await storePrices(config);
+        const normalized = normalizeClientPriceConfig(saved);
+        if (!normalized) throw localizedFailure(t('pricing.unavailable'));
+        setPricing(normalized);
+        notify('success', t('toast.pricesSaved'));
+        return normalized;
+      }
+
+      function applyDataState(value) {
+        const next = clientStateFromHost(value);
+        setTagsBySession(next.tags);
+        setViews(next.views);
+        setTrashEntries(next.trash);
+      }
+
+      async function refreshData() {
+        if (typeof loadData !== 'function') return;
+        try {
+          const value = await loadData();
+          applyDataState(value && value.state);
+          setDataError(null);
+        } catch (failure) {
+          setDataError(describeError(failure, t));
+        }
+      }
+
+      async function updateSessionTags(updates) {
+        if (typeof actions.updateTags !== 'function') throw localizedFailure(t('error.dataUnavailable'));
+        const value = await actions.updateTags(updates);
+        if (value && value.state) applyDataState(value.state);
+        return value;
+      }
+
+      async function addTagsToSessions(sessionIds, raw) {
+        const name = cleanTagName(raw);
+        if (name === null) throw localizedFailure(t('tags.invalid'));
+        const updates = [];
+        for (const id of sessionIds) {
+          const current = tagsBySession[id] || [];
+          const result = addTagToList(current, name);
+          if (result.error === 'limit') throw localizedFailure(t('tags.limit'));
+          if (result.tags !== current) updates.push({ sessionId: id, tags: result.tags });
+        }
+        if (updates.length === 0) return;
+        try {
+          await updateSessionTags(updates);
+        } catch (failure) {
+          throw localizedFailure(describeError(failure, t));
+        }
+      }
+
+      async function removeTagsFromSessions(sessionIds, raw) {
+        const updates = [];
+        for (const id of sessionIds) {
+          const current = tagsBySession[id] || [];
+          const next = removeTagFromList(current, raw);
+          if (next.length !== current.length) updates.push({ sessionId: id, tags: next });
+        }
+        if (updates.length === 0) return;
+        try {
+          await updateSessionTags(updates);
+        } catch (failure) {
+          throw localizedFailure(describeError(failure, t));
+        }
+      }
+
+      function applySavedView(viewId) {
+        if (operationLocked) return;
+        if (!viewId) {
+          setSelectedViewId('');
+          return;
+        }
+        const found = views.find(view => view.id === viewId);
+        if (!found) {
+          setSelectedViewId('');
+          return;
+        }
+        const next = normalizeClientViewState(found.state);
+        setSelectedViewId(found.id);
+        setScope(next.scope);
+        setFilter(next.filter);
+        setSort(next.sort);
+        setQuery(next.query);
+        setAdvanced(next.advanced);
+        setChecked(new Set());
+        setListLimit(LIST_BATCH);
+      }
+
+      async function saveViewWithName(name) {
+        const trimmed = String(name == null ? '' : name).trim();
+        if (!trimmed || trimmed.length > 60 || !TAG_PATTERN.test(trimmed)) {
+          throw localizedFailure(t('views.nameInvalid'));
+        }
+        if (typeof actions.saveView !== 'function') throw localizedFailure(t('error.dataUnavailable'));
+        try {
+          const value = await actions.saveView({
+            ...(activeView ? { id: activeView.id } : {}),
+            name: trimmed,
+            state: {
+              scope: normalizedScope,
+              filter,
+              sort,
+              query,
+              advanced: advancedToViewState(advanced),
+            },
+          });
+          if (value && value.state) {
+            applyDataState(value.state);
+            const saved = Array.isArray(value.state.views)
+              ? value.state.views.find(view => view.name === trimmed)
+              : null;
+            if (saved) setSelectedViewId(saved.id);
+          }
+          notify('success', t('views.saved'));
+        } catch (failure) {
+          throw localizedFailure(describeError(failure, t));
+        }
+      }
+
+      async function removeActiveView() {
+        if (!activeView || operationLocked || typeof actions.deleteView !== 'function') return;
+        try {
+          const value = await actions.deleteView(activeView.id);
+          if (value && value.state) applyDataState(value.state);
+          setSelectedViewId('');
+          notify('success', t('views.deleted'));
+        } catch (failure) {
+          notify('error', t('views.delete'), describeError(failure, t));
+        }
+      }
+
+      function updateAdvanced(patch) {
+        if (operationLocked) return;
+        setAdvanced(previous => ({ ...previous, ...patch }));
+        setChecked(previous => (previous.size > 0 ? new Set() : previous));
+      }
+
+      function toggleAdvancedTag(tag) {
+        if (operationLocked) return;
+        setAdvanced(previous => {
+          const lower = tag.toLowerCase();
+          const exists = previous.tags.some(value => value.toLowerCase() === lower);
+          return {
+            ...previous,
+            tags: exists
+              ? previous.tags.filter(value => value.toLowerCase() !== lower)
+              : [...previous.tags, tag].slice(0, MAX_TAGS_PER_VIEW),
+          };
+        });
+        setChecked(previous => (previous.size > 0 ? new Set() : previous));
+      }
+
+      function clearAdvanced() {
+        if (operationLocked) return;
+        setAdvanced(emptyAdvancedFilters());
+      }
+
+      async function moveRowsToTrash(rowsToMove) {
+        if (operationLocked || !rowsToMove || rowsToMove.length === 0) return;
+        if (typeof actions.moveToTrash !== 'function') {
+          notify('error', t('toast.trashActionFailed'), t('error.dataUnavailable'));
+          return;
+        }
+        const ids = rowsToMove.map(row => row.id);
+        setScopeBusy(t('trash.working'));
+        try {
+          const value = await actions.moveToTrash(ids);
+          if (value && value.state) applyDataState(value.state);
+          const report = value && value.report ? value.report : {};
+          const completed = Array.isArray(report.completed) ? report.completed : [];
+          const entryIds = Array.isArray(report.entryIds) ? report.entryIds : [];
+          const errors = Array.isArray(report.errors) ? report.errors : [];
+          const auditWarning = Array.isArray(report.warnings)
+            && report.warnings.some(warning => warning && warning.code === 'atlas/audit-failed');
+          if (completed.length > 0) {
+            const title = completed.length === 1
+              ? t('toast.trashMoved')
+              : t('toast.trashMovedMany', { count: completed.length });
+            const action = entryIds.length > 0
+              ? { label: t('toast.undo'), onClick: () => { void restoreTrashEntries(entryIds); } }
+              : null;
+            if (errors.length > 0) {
+              notify('error', t('toast.trashActionFailed'), describeError({ code: errors[0].code }, t), action);
+            } else {
+              notify('success', title, auditWarning ? t('toast.auditUnavailable') : null, action);
+            }
+            setChecked(previous => {
+              const next = new Set(previous);
+              for (const id of completed) next.delete(id);
+              return next;
+            });
+            if (inspectedId && completed.includes(inspectedId)) setInspectedId(null);
+          } else {
+            notify('error', t('toast.trashActionFailed'),
+              errors.length ? describeError({ code: errors[0].code }, t) : t('error.generic'));
+          }
+        } catch (failure) {
+          notify('error', t('toast.trashActionFailed'), describeError(failure, t));
+        } finally {
+          setScopeBusy(null);
+        }
+      }
+
+      async function restoreTrashEntries(entryIds) {
+        if (!Array.isArray(entryIds) || entryIds.length === 0) return;
+        if (typeof actions.restoreTrash !== 'function') {
+          notify('error', t('toast.trashActionFailed'), t('error.dataUnavailable'));
+          return;
+        }
+        setTrashBusy(entryIds.length === 1 ? entryIds[0] : 'restore');
+        try {
+          const value = await actions.restoreTrash(entryIds);
+          if (value && value.state) applyDataState(value.state);
+          const report = value && value.report ? value.report : {};
+          const restored = Array.isArray(report.restored) ? report.restored : [];
+          const errors = Array.isArray(report.errors) ? report.errors : [];
+          const warnings = Array.isArray(report.warnings) ? report.warnings : [];
+          const auditWarning = warnings.some(warning => warning && warning.code === 'atlas/audit-failed');
+          if (restored.length > 0) {
+            if (errors.length > 0) {
+              notify('error', t('toast.trashActionFailed'), describeError({ code: errors[0].code }, t));
+            } else {
+              notify('success',
+                restored.length === 1
+                  ? t('toast.trashRestored')
+                  : t('toast.trashRestoredMany', { count: restored.length }),
+                report.refreshRequired
+                  ? t('toast.refreshRequired')
+                  : (auditWarning
+                    ? t('toast.auditUnavailable')
+                    : (warnings.length ? warnings[0].message : null)));
+            }
+          } else {
+            notify('error', t('toast.trashActionFailed'),
+              errors.length ? describeError({ code: errors[0].code }, t) : t('error.generic'));
+          }
+        } catch (failure) {
+          notify('error', t('toast.trashActionFailed'), describeError(failure, t));
+        } finally {
+          setTrashBusy(null);
+        }
+      }
+
+      async function purgeTrashEntries(entryIds) {
+        if (typeof actions.purgeTrash !== 'function') throw localizedFailure(t('error.dataUnavailable'));
+        setTrashBusy(entryIds[0] || 'purge');
+        try {
+          const value = await actions.purgeTrash(entryIds);
+          if (value && value.state) applyDataState(value.state);
+          const report = value && value.report ? value.report : {};
+          const errors = Array.isArray(report.errors) ? report.errors : [];
+          if (errors.length > 0) throw localizedFailure(describeError({ code: errors[0].code }, t));
+          const warnings = Array.isArray(report.warnings) ? report.warnings : [];
+          notify('success', t('toast.trashPurged'),
+            warnings.some(warning => warning && warning.code === 'atlas/audit-failed')
+              ? t('toast.auditUnavailable') : null);
+        } catch (failure) {
+          if (failure && failure.atlasLocalized) throw failure;
+          throw localizedFailure(describeError(failure, t));
+        } finally {
+          setTrashBusy(null);
+        }
+      }
+
+      async function emptyTrashAll() {
+        if (typeof actions.emptyTrash !== 'function') throw localizedFailure(t('error.dataUnavailable'));
+        setTrashBusy('empty');
+        try {
+          const value = await actions.emptyTrash();
+          if (value && value.state) applyDataState(value.state);
+          const report = value && value.report ? value.report : {};
+          const errors = Array.isArray(report.errors) ? report.errors : [];
+          if (errors.length > 0) throw localizedFailure(describeError({ code: errors[0].code }, t));
+          const warnings = Array.isArray(report.warnings) ? report.warnings : [];
+          notify('success', t('toast.trashEmptied'),
+            warnings.some(warning => warning && warning.code === 'atlas/audit-failed')
+              ? t('toast.auditUnavailable') : null);
+        } catch (failure) {
+          if (failure && failure.atlasLocalized) throw failure;
+          throw localizedFailure(describeError(failure, t));
+        } finally {
+          setTrashBusy(null);
+        }
+      }
+
+      async function loadAuditEntries() {
+        if (typeof actions.loadAudit !== 'function') {
+          setAuditError(t('error.dataUnavailable'));
+          return;
+        }
+        setAuditLoading(true);
+        setAuditError(null);
+        try {
+          const value = await actions.loadAudit(AUDIT_LIMIT);
+          setAuditEntries(value && Array.isArray(value.entries) ? value.entries : []);
+          setAuditTotal(value && Number.isFinite(value.total) ? value.total : 0);
+        } catch (failure) {
+          setAuditError(describeError(failure, t));
+        } finally {
+          setAuditLoading(false);
+        }
+      }
+
+      async function exportRowsFor(rowsToExport, format) {
+        if (!rowsToExport || rowsToExport.length === 0) throw localizedFailure(t('export.failed'));
+        try {
+          if (format === 'csv') {
+            if (rowsToExport.length > MAX_CSV_EXPORT_ROWS) {
+              throw localizedFailure(t('error.exportCsvTooMany'));
+            }
+            const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+            const filename = rowsToExport.length === 1
+              ? `atlas-${rowsToExport[0].id}-${stamp}.csv`
+              : `atlas-export-${stamp}.csv`;
+            downloadTextFile(filename, 'text/csv;charset=utf-8', `\uFEFF${rowsToCsv(rowsToExport)}`);
+          } else {
+            if (rowsToExport.length > MAX_EXPORT_SESSIONS) throw localizedFailure(t('error.exportTooMany'));
+            if (typeof actions.exportSessions !== 'function') throw localizedFailure(t('error.exportUnavailable'));
+            const value = await actions.exportSessions({
+              format,
+              sessionIds: rowsToExport.map(row => row.id),
+            });
+            const file = value && value.file;
+            if (!file || typeof file.content !== 'string' || typeof file.filename !== 'string') {
+              throw localizedFailure(t('export.failed'));
+            }
+            downloadTextFile(file.filename, file.mime || 'application/octet-stream', file.content);
+          }
+          notify('success', t('export.done'));
+        } catch (failure) {
+          if (failure && failure.atlasLocalized) throw failure;
+          if (failure && failure.code) throw localizedFailure(describeError(failure, t));
+          throw localizedFailure(t('error.exportLocal'));
+        }
       }
 
       function dismissToast() {
@@ -3194,13 +5262,100 @@ window.__ModuleLoader__.load({
           body: filter === 'archived' ? t('empty.archived.body') : t('empty.filter.body'),
           actions: [{
             label: t('empty.showAll'),
-            onClick: () => changeFilter('all'),
+            onClick: () => {
+              if (advancedCount > 0) clearAdvanced();
+              if (filter !== 'all') changeFilter('all');
+            },
           }],
         };
       }
 
       let dialogNode = null;
-      if (dialog && dialog.type === 'renameWorkspace') {
+      if (dialog && dialog.type === 'saveView') {
+        dialogNode = h(AtlasDialog, {
+          t,
+          title: t('views.saveTitle'),
+          description: t('views.description'),
+          input: {
+            label: t('views.nameLabel'),
+            placeholder: t('views.namePlaceholder'),
+            initialValue: activeView ? activeView.name : '',
+            selectOnFocus: true,
+          },
+          confirmLabel: t('views.saveConfirm'),
+          cancelLabel: t('dialog.cancel'),
+          onConfirm: saveViewWithName,
+          onCancel: () => setDialog(null),
+        });
+      } else if (dialog && dialog.type === 'export') {
+        const exportRows = dialog.rowIds.map(id => rowsById.get(id)).filter(Boolean);
+        dialogNode = h(ExportDialog, {
+          t,
+          count: exportRows.length,
+          onExport: format => exportRowsFor(exportRows, format),
+          onCancel: () => setDialog(null),
+        });
+      } else if (dialog && dialog.type === 'trash') {
+        dialogNode = h(TrashDialog, {
+          t,
+          locale,
+          entries: trashEntries,
+          busy: trashBusy,
+          onRestore: entry => { void restoreTrashEntries([entry.id]); },
+          onPurge: entry => setDialog({
+            type: 'purgeTrash',
+            entryId: entry.id,
+            title: entry.title || entry.sessionId,
+          }),
+          onEmpty: () => setDialog({ type: 'emptyTrash' }),
+          onClose: () => { if (!trashBusy) setDialog(null); },
+        });
+      } else if (dialog && dialog.type === 'audit') {
+        dialogNode = h(AuditDialog, {
+          t,
+          locale,
+          entries: auditEntries,
+          loading: auditLoading,
+          total: auditTotal,
+          error: auditError,
+          onRefresh: () => { void loadAuditEntries(); },
+          onClose: () => setDialog(null),
+        });
+      } else if (dialog && dialog.type === 'purgeTrash') {
+        const spec = dialog;
+        dialogNode = h(AtlasDialog, {
+          t,
+          title: t('dialog.purgeTrash.title'),
+          description: t('dialog.purgeTrash.body', { title: spec.title || spec.entryId }),
+          confirmLabel: t('dialog.purgeTrash.confirm'),
+          workingLabel: t('trash.working'),
+          cancelLabel: t('dialog.cancel'),
+          tone: 'danger',
+          onConfirm: () => purgeTrashEntries([spec.entryId]),
+          onCancel: () => setDialog({ type: 'trash' }),
+        });
+      } else if (dialog && dialog.type === 'emptyTrash') {
+        dialogNode = h(AtlasDialog, {
+          t,
+          title: t('dialog.emptyTrash.title'),
+          description: t('dialog.emptyTrash.body', { count: trashEntries.length }),
+          confirmLabel: t('dialog.emptyTrash.confirm'),
+          workingLabel: t('trash.working'),
+          cancelLabel: t('dialog.cancel'),
+          tone: 'danger',
+          onConfirm: () => emptyTrashAll(),
+          onCancel: () => setDialog({ type: 'trash' }),
+        });
+      } else if (dialog && dialog.type === 'pricing') {
+        dialogNode = h(PriceDialog, {
+          t,
+          locale,
+          config: pricing,
+          defaultConfig: DEFAULT_PRICE_CONFIG,
+          onSave: persistPricing,
+          onCancel: () => setDialog(null),
+        });
+      } else if (dialog && dialog.type === 'renameWorkspace') {
         const spec = dialog;
         dialogNode = h(AtlasDialog, {
           t,
@@ -3258,7 +5413,7 @@ window.__ModuleLoader__.load({
           cancelLabel: t('dialog.cancel'),
           onConfirm: async () => {
             try {
-              await actions.deleteWorkspace(spec.workspaceId);
+              const result = await actions.deleteWorkspace(spec.workspaceId);
               if (normalizedScope === spec.workspaceId) {
                 setScope('all');
                 setFilter('all');
@@ -3267,7 +5422,11 @@ window.__ModuleLoader__.load({
               }
               pendingFocusRef.current = 'scope';
               if (narrow) closeDetail(false);
-              notify('success', t('toast.workspaceDeleted'), spec.title);
+              void refreshData();
+              const auditWarning = Array.isArray(result && result.warnings)
+                && result.warnings.some(warning => warning && warning.code === 'atlas/audit-failed');
+              notify('success', t('toast.workspaceDeleted'),
+                spec.title + (auditWarning ? ` · ${t('toast.auditUnavailable')}` : ''));
             } catch (failure) {
               throw localizedFailure(describeError(failure, t));
             }
@@ -3305,17 +5464,22 @@ window.__ModuleLoader__.load({
             const deletedCount = result && Array.isArray(result.deleted)
               ? result.deleted.length
               : Math.max(0, count - failures.length);
+            const auditWarning = Array.isArray(result && result.warnings)
+              && result.warnings.some(warning => warning && warning.code === 'atlas/audit-failed');
+            if (deletedCount > 0) void refreshData();
             if (count === 1) {
               if (failures.length > 0) throw localizedFailure(describeError(failures[0], t));
               pendingFocusRef.current = 'scope';
               if (narrow) closeDetail(false);
-              notify('success', t('toast.sessionDeleted'), spec.items[0].title);
+              notify('success', t('toast.sessionDeleted'),
+                spec.items[0].title + (auditWarning ? ` · ${t('toast.auditUnavailable')}` : ''));
               return;
             }
             if (failures.length === 0) {
               pendingFocusRef.current = 'scope';
               if (narrow) closeDetail(false);
-              notify('success', t('toast.deletedMany', { count: deletedCount }));
+              notify('success', t('toast.deletedMany', { count: deletedCount }),
+                auditWarning ? t('toast.auditUnavailable') : null);
             } else {
               notify(
                 'error',
@@ -3360,6 +5524,7 @@ window.__ModuleLoader__.load({
                 && (details.phase === 'sessions' || details.phase === 'workspace')) {
                 const done = Array.isArray(details.deleted) ? details.deleted.length : 0;
                 const total = Number.isFinite(details.total) ? details.total : spec.count;
+                if (done > 0) void refreshData();
                 notify(
                   'error',
                   t('toast.actionFailed'),
@@ -3374,6 +5539,8 @@ window.__ModuleLoader__.load({
             const deletedCount = result && Array.isArray(result.deleted)
               ? result.deleted.length
               : spec.count;
+            const auditWarning = Array.isArray(result && result.warnings)
+              && result.warnings.some(warning => warning && warning.code === 'atlas/audit-failed');
             if (normalizedScope === spec.workspaceId) {
               setScope('all');
               setFilter('all');
@@ -3382,12 +5549,13 @@ window.__ModuleLoader__.load({
             }
             pendingFocusRef.current = 'scope';
             if (narrow) closeDetail(false);
+            void refreshData();
             notify(
               'success',
               t(deletedCount === 1
                 ? 'toast.workspaceSessionsDeletedOne'
                 : 'toast.workspaceSessionsDeletedMany', { count: deletedCount }),
-              spec.title,
+              spec.title + (auditWarning ? ` · ${t('toast.auditUnavailable')}` : ''),
             );
           },
           onCancel: () => setDialog(null),
@@ -3497,6 +5665,31 @@ window.__ModuleLoader__.load({
             onClick: clearQueryAndFocus,
           }, h(Icon.Close, { size: 13 })) : null),
         h('div', { className: 'atlas-top-actions' },
+          h(Button, {
+            variant: 'ghost',
+            icon: Icon.Trash,
+            className: 'atlas-top-tool',
+            onClick: () => setDialog({ type: 'trash' }),
+            disabled: operationLocked || Boolean(trashBusy) || Boolean(dataError),
+            'aria-label': trashEntries.length > 0
+              ? t('top.trashCount', { count: trashEntries.length })
+              : t('top.trash'),
+            title: dataError || t('top.trashTitle'),
+          }, trashEntries.length > 0
+            ? t('top.trashCount', { count: trashEntries.length })
+            : t('top.trash')),
+          h(Button, {
+            variant: 'ghost',
+            icon: Icon.History,
+            className: 'atlas-top-tool',
+            onClick: () => {
+              setDialog({ type: 'audit' });
+              void loadAuditEntries();
+            },
+            disabled: operationLocked || Boolean(trashBusy),
+            'aria-label': t('top.audit'),
+            title: t('top.auditTitle'),
+          }, t('top.audit')),
           h(Button, {
             variant: 'secondary',
             icon: Icon.FolderPlus,
@@ -3630,10 +5823,91 @@ window.__ModuleLoader__.load({
         h('span', { className: 'atlas-metric-label' }, t('metrics.archived')),
         h('span', { className: 'atlas-metric-value' }, metricValue(metrics.archived))));
 
+      const scopeTokensText = scopeUsage.hasUsage
+        ? formatCompactTokens(scopeUsage.totalTokens, locale)
+        : '—';
+      const scopeCostExact = scopeUsage.hasUsage
+        ? formatUsageCost(scopeUsage.costNanos, locale)
+        : '';
+      const scopeCostText = !scopeUsage.hasUsage
+        ? '—'
+        : scopeUsage.hasPriced
+          ? (scopeCostExact
+            ? (scopeUsage.incomplete > 0 ? '≥ ' + scopeCostExact : scopeCostExact)
+            : '—')
+          : (scopeUsage.incomplete > 0 ? '—' : t('usage.unpriced'));
+      const scopeTokensTitle = scopeUsage.hasUsage
+        ? t('metrics.tokensTitle', {
+          tokens: formatExactInteger(scopeUsage.totalTokens, locale),
+          sessions: scopeUsage.sessions,
+        })
+        : t('metrics.noUsage');
+      let scopeCostTitle = t('metrics.noUsage');
+      if (scopeUsage.hasUsage) {
+        if (!scopeUsage.hasPriced) scopeCostTitle = t('inspector.costUnpriced');
+        else if (scopeUsage.incomplete > 0) {
+          scopeCostTitle = t('metrics.costTitleAll', { cost: scopeCostExact || '—' });
+        } else if (scopeUsage.unpricedTokens > 0) {
+          scopeCostTitle = t('metrics.costTitle', {
+            cost: scopeCostExact || '—',
+            priced: formatExactInteger(scopeUsage.pricedTokens, locale),
+            unpriced: formatExactInteger(scopeUsage.unpricedTokens, locale),
+          });
+        } else {
+          scopeCostTitle = t('metrics.costTitleAll', { cost: scopeCostExact || '—' });
+        }
+        if (scopeUsage.incomplete > 0) {
+          scopeCostTitle = `${scopeCostTitle} ${t('metrics.costIncomplete')}`;
+        }
+      }
+      let usageNote = null;
+      if (!loading) {
+        if (!scopeUsage.hasUsage) usageNote = t('metrics.noUsage');
+        else if (scopeUsage.incomplete > 0) {
+          usageNote = t('metrics.incomplete', {
+            count: formatExactInteger(scopeUsage.incomplete, locale),
+          });
+        } else if (scopeUsage.hasPriced && scopeUsage.unpricedTokens > 0) {
+          usageNote = t('metrics.partial', {
+            tokens: formatCompactTokens(scopeUsage.unpricedTokens, locale),
+          });
+        }
+      }
+      const usageStrip = h('div', {
+        className: 'atlas-usage-strip',
+        role: 'group',
+        'aria-label': t('metrics.usageLabel'),
+      },
+      h('span', { className: 'atlas-usage-strip-item', title: scopeTokensTitle },
+        h('span', { className: 'atlas-usage-strip-label' }, t('metrics.tokens')),
+        h('strong', { className: 'atlas-usage-strip-value' }, loading ? '—' : scopeTokensText)),
+      h('span', { className: 'atlas-usage-strip-item', title: scopeCostTitle },
+        h('span', { className: 'atlas-usage-strip-label' }, t('metrics.cost')),
+        h('strong', { className: 'atlas-usage-strip-value' }, loading ? '—' : scopeCostText)),
+      usageNote
+        ? h('span', { className: 'atlas-usage-strip-note' }, usageNote)
+        : null,
+      h('span', { className: 'atlas-usage-strip-spacer', 'aria-hidden': 'true' }),
+      h(Button, {
+        variant: 'ghost',
+        size: 'sm',
+        icon: Icon.Sliders,
+        className: 'atlas-price-trigger',
+        title: pricingReady ? t('metrics.pricesTitle') : t('pricing.loading'),
+        'aria-label': t('metrics.prices'),
+        disabled: operationLocked || !pricingReady,
+        onClick: () => setDialog({ type: 'pricing' }),
+      }, t('metrics.prices')));
+
       const syncBanner = wsState.state === 'error' && !loading
         ? h('div', { className: 'atlas-banner', role: 'status' },
           h(Icon.Warning, { size: 14 }),
           h('span', null, t('error.workspaceSync')))
+        : null;
+      const dataBanner = dataError
+        ? h('div', { className: 'atlas-banner', role: 'status' },
+          h(Icon.Warning, { size: 14 }),
+          h('span', null, dataError))
         : null;
       const busyBanner = scopeBusy
         ? h('div', { className: 'atlas-progress-banner', role: 'status' },
@@ -3678,6 +5952,172 @@ window.__ModuleLoader__.load({
               onChange: event => changeSort(event.target.value),
             }, Object.keys(SORT_KEYS).map(key => h('option', { key, value: key }, t(SORT_KEYS[key])))),
             h(Icon.ChevronDown, { size: 14, className: 'atlas-select-arrow' }))));
+
+      const savedViewSelect = h('div', { className: 'atlas-sort atlas-views-select-wrap' },
+        h('select', {
+          className: 'atlas-select atlas-views-select',
+          value: activeView ? activeView.id : '',
+          disabled: loading || operationLocked || views.length === 0,
+          'aria-label': t('views.label'),
+          onChange: event => applySavedView(event.target.value),
+        },
+        h('option', { value: '' }, t('views.none')),
+        views.map(view => h('option', { key: view.id, value: view.id }, view.name))),
+        h(Icon.ChevronDown, { size: 14, className: 'atlas-select-arrow' }));
+      const utilityBar = h('div', { className: 'atlas-utility-bar' },
+        h('div', { className: 'atlas-views-bar' },
+          savedViewSelect,
+          h(Button, {
+            variant: 'ghost',
+            size: 'sm',
+            icon: Icon.Plus,
+            disabled: operationLocked || !dataReady || Boolean(dataError),
+            title: t('views.saveTitle'),
+            onClick: () => setDialog({ type: 'saveView' }),
+          }, t('views.save')),
+          activeView ? h(IconButton, {
+            icon: Icon.Trash,
+            label: t('views.delete'),
+            disabled: operationLocked,
+            onClick: () => { void removeActiveView(); },
+          }) : null),
+        h('div', { className: 'atlas-utility-actions' },
+          h(Button, {
+            variant: 'secondary',
+            size: 'sm',
+            icon: Icon.Filter,
+            className: cx('atlas-advanced-toggle', advancedCount > 0 ? 'is-active' : ''),
+            disabled: operationLocked,
+            'aria-expanded': advancedOpen,
+            'aria-controls': 'atlas-advanced-panel',
+            onClick: () => setAdvancedOpen(open => !open),
+          }, `${t('filters.advanced')}${advancedCount > 0 ? ` (${advancedCount})` : ''}`),
+          advancedCount > 0 ? h(Button, {
+            variant: 'ghost',
+            size: 'sm',
+            icon: Icon.Close,
+            disabled: operationLocked,
+            onClick: clearAdvanced,
+          }, t('filters.clear')) : null));
+
+      const advancedPanel = advancedOpen
+        ? h('div', {
+          id: 'atlas-advanced-panel',
+          className: 'atlas-advanced-panel',
+          role: 'region',
+          'aria-label': t('filters.advanced'),
+        },
+        h('div', { className: 'atlas-advanced-grid' },
+          h('div', { className: 'atlas-advanced-field atlas-advanced-tags' },
+            h('span', { className: 'atlas-advanced-label' }, t('filters.tags')),
+            h('span', { className: 'atlas-advanced-hint' }, t('filters.tagsHint')),
+            tagOptions.length > 0
+              ? h('div', { className: 'atlas-advanced-chips', role: 'group', 'aria-label': t('filters.tags') },
+                tagOptions.map(tag => {
+                  const pressed = advanced.tags.some(value => value.toLowerCase() === tag.toLowerCase());
+                  return h('button', {
+                    key: tag,
+                    type: 'button',
+                    className: cx('atlas-chip', pressed ? 'is-active' : ''),
+                    'aria-pressed': pressed,
+                    disabled: operationLocked,
+                    onClick: () => toggleAdvancedTag(tag),
+                  }, tag);
+                }))
+              : h('span', { className: 'atlas-advanced-empty' }, t('filters.noTags'))),
+          h('label', { className: 'atlas-advanced-field' },
+            h('span', { className: 'atlas-advanced-label' }, t('filters.model')),
+            h('div', { className: 'atlas-sort atlas-advanced-select' },
+              h('select', {
+                className: 'atlas-select',
+                value: advanced.model,
+                disabled: operationLocked,
+                'aria-label': t('filters.model'),
+                onChange: event => updateAdvanced({ model: event.target.value }),
+              },
+              h('option', { value: '' }, t('filters.anyModel')),
+              modelOptions.map(name => h('option', { key: name, value: name }, name))),
+              h(Icon.ChevronDown, { size: 14, className: 'atlas-select-arrow' }))),
+          h('label', { className: 'atlas-advanced-field' },
+            h('span', { className: 'atlas-advanced-label' }, t('filters.preset')),
+            h('div', { className: 'atlas-sort atlas-advanced-select' },
+              h('select', {
+                className: 'atlas-select',
+                value: advanced.preset,
+                disabled: operationLocked,
+                'aria-label': t('filters.preset'),
+                onChange: event => updateAdvanced({ preset: event.target.value }),
+              },
+              h('option', { value: '' }, t('filters.anyPreset')),
+              presetOptions.map(name => h('option', { key: name, value: name }, name))),
+              h(Icon.ChevronDown, { size: 14, className: 'atlas-select-arrow' }))),
+          h('label', { className: 'atlas-advanced-field' },
+            h('span', { className: 'atlas-advanced-label' }, t('filters.from')),
+            h('input', {
+              className: 'atlas-input',
+              type: 'date',
+              value: advanced.from,
+              disabled: operationLocked,
+              'aria-label': t('filters.from'),
+              onChange: event => updateAdvanced({ from: event.target.value }),
+            })),
+          h('label', { className: 'atlas-advanced-field' },
+            h('span', { className: 'atlas-advanced-label' }, t('filters.to')),
+            h('input', {
+              className: 'atlas-input',
+              type: 'date',
+              value: advanced.to,
+              disabled: operationLocked,
+              'aria-label': t('filters.to'),
+              onChange: event => updateAdvanced({ to: event.target.value }),
+            })),
+          h('label', { className: 'atlas-advanced-field' },
+            h('span', { className: 'atlas-advanced-label' }, t('filters.minTokens')),
+            h('input', {
+              className: 'atlas-input',
+              type: 'number',
+              min: '0',
+              step: '1',
+              inputMode: 'numeric',
+              value: advanced.minTokens,
+              disabled: operationLocked,
+              'aria-label': t('filters.minTokens'),
+              onChange: event => updateAdvanced({ minTokens: event.target.value }),
+            })),
+          h('label', { className: 'atlas-advanced-field' },
+            h('span', { className: 'atlas-advanced-label' }, t('filters.maxTokens')),
+            h('input', {
+              className: 'atlas-input',
+              type: 'number',
+              min: '0',
+              step: '1',
+              inputMode: 'numeric',
+              value: advanced.maxTokens,
+              disabled: operationLocked,
+              'aria-label': t('filters.maxTokens'),
+              onChange: event => updateAdvanced({ maxTokens: event.target.value }),
+            }))),
+        h('div', { className: 'atlas-advanced-checks' },
+          h('label', { className: 'atlas-advanced-check' },
+            h('input', {
+              type: 'checkbox',
+              checked: advanced.needsMigration,
+              disabled: operationLocked,
+              onChange: event => updateAdvanced({ needsMigration: event.target.checked }),
+            }),
+            h('span', null, t('filters.needsMigration'))),
+          h('label', { className: 'atlas-advanced-check' },
+            h('input', {
+              type: 'checkbox',
+              checked: advanced.hasUnpriced,
+              disabled: operationLocked,
+              onChange: event => updateAdvanced({ hasUnpriced: event.target.checked }),
+            }),
+            h('span', null, t('filters.hasUnpriced')))),
+        invalidTokenRange
+          ? h('p', { className: 'atlas-advanced-error', role: 'status' }, t('filters.invalidRange'))
+          : null)
+        : null;
 
       const selectionBar = checkedRows.length > 0
         ? h('div', {
@@ -3781,7 +6221,8 @@ window.__ModuleLoader__.load({
         className: 'atlas-main atlas-sheet',
         'aria-labelledby': scopeTitleId,
         'aria-busy': loading || operationLocked ? 'true' : undefined,
-      }, scopeHead, metricsRow, syncBanner, busyBanner, toolbar, selectionBar, listScroll);
+      }, scopeHead, metricsRow, usageStrip, syncBanner, dataBanner, busyBanner,
+      toolbar, utilityBar, advancedPanel, selectionBar, listScroll);
 
       let inspectorContent = null;
       if (bulkMode) {
@@ -3800,6 +6241,10 @@ window.__ModuleLoader__.load({
           onRestore: () => { bulkRestoreRows(checkedRows.filter(row => row.archived)); },
           onDelete: () => { openDeleteSessions(checkedRows); },
           onClear: clearChecked,
+          onTrash: () => { void moveRowsToTrash(checkedRows); },
+          onExport: () => setDialog({ type: 'export', rowIds: checkedRows.map(row => row.id) }),
+          onTagAdd: name => addTagsToSessions(checkedRows.map(row => row.id), name),
+          onTagRemove: name => removeTagsFromSessions(checkedRows.map(row => row.id), name),
         });
       } else if (inspectedRow) {
         inspectorContent = h(SingleInspector, {
@@ -3820,10 +6265,16 @@ window.__ModuleLoader__.load({
           onArchive: () => { toggleArchive(inspectedRow); },
           onRestore: () => { toggleArchive(inspectedRow); },
           onDelete: () => { openDeleteSessions([inspectedRow]); },
+          onTrash: () => { void moveRowsToTrash([inspectedRow]); },
+          onExport: () => setDialog({ type: 'export', rowIds: [inspectedRow.id] }),
+          tags: inspectedRow.tags || [],
+          onAddTag: name => addTagsToSessions([inspectedRow.id], name),
+          onRemoveTag: name => removeTagsFromSessions([inspectedRow.id], name),
           onViewCollection: () => viewWorkspaceCollection(inspectedRow),
           canViewCollection: inspectedRow.workspaceId != null
             && inspectedRow.workspaceId !== normalizedScope,
           usageLoad: usageLoads[inspectedRow.id],
+          customPrices,
         });
       } else {
         inspectorContent = h(InspectorEmpty, {
@@ -4422,9 +6873,10 @@ window.__ModuleLoader__.load({
 .atlas-top-actions {
   grid-area: actions;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: 8px;
+  gap: 6px 8px;
   min-width: 0;
 }
 
@@ -4792,6 +7244,71 @@ window.__ModuleLoader__.load({
   letter-spacing: -0.03em;
   color: var(--atlas-ink);
   font-variant-numeric: tabular-nums;
+}
+
+.atlas-usage-strip {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 18px;
+  margin: 10px 22px 0;
+  padding: 9px 12px;
+  border: 1px solid var(--atlas-line-soft);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--atlas-accent) 4%, var(--atlas-surface));
+  color: var(--atlas-ink-2);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.atlas-usage-strip-item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+  min-width: 0;
+}
+
+.atlas-usage-strip-label {
+  font-size: 9.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--atlas-ink-2);
+  white-space: nowrap;
+}
+
+.atlas-usage-strip-value {
+  font-family: var(--atlas-brand);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--atlas-ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.atlas-usage-strip-note {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11.5px;
+  color: var(--atlas-ink-2);
+  opacity: 0.8;
+}
+
+.atlas-usage-strip-spacer {
+  flex: 1 1 auto;
+}
+
+.atlas-price-trigger {
+  flex: none;
+  margin-left: auto;
+}
+
+.atlas-price-trigger .atlas-btn-label {
+  white-space: nowrap;
 }
 
 .atlas-banner,
@@ -6113,6 +8630,7 @@ window.__ModuleLoader__.load({
   flex-direction: column;
   width: min(440px, 100%);
   max-width: 100%;
+  max-height: calc(100dvh - 48px);
   margin: auto;
   padding: 22px;
   border: 1px solid var(--atlas-line);
@@ -6152,7 +8670,10 @@ window.__ModuleLoader__.load({
 
 .atlas-dialog-extra {
   min-width: 0;
+  min-height: 0;
   margin-top: 14px;
+  overflow-y: auto;
+  scrollbar-width: thin;
 }
 
 .atlas-field {
@@ -6256,6 +8777,145 @@ window.__ModuleLoader__.load({
 .atlas-dialog-list-title {
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+.atlas-price-currencies {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px;
+  border: 1px solid var(--atlas-line-soft);
+  border-radius: 10px;
+  background: var(--atlas-base);
+}
+
+.atlas-price-currencies .atlas-chip {
+  height: 27px;
+  padding: 0 9px;
+  font-size: 12px;
+}
+
+.atlas-price-section {
+  margin-top: 14px;
+}
+
+.atlas-price-section-title {
+  margin-bottom: 6px;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: var(--atlas-ink-2);
+}
+
+.atlas-price-model {
+  margin-top: 7px;
+  padding: 10px;
+  border: 1px solid var(--atlas-line-soft);
+  border-radius: 11px;
+  background: var(--atlas-base);
+}
+
+.atlas-price-model-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--atlas-ink);
+}
+
+.atlas-price-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.atlas-price-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--atlas-ink-2);
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+
+.atlas-price-field .atlas-input {
+  height: 32px;
+  padding: 0 8px;
+  background: var(--atlas-surface);
+  font-size: 12.5px;
+}
+
+.atlas-price-factor {
+  max-width: 180px;
+  margin-top: 10px;
+}
+
+.atlas-price-hint {
+  margin: 6px 0 0;
+  color: var(--atlas-ink-2);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.atlas-price-aliases {
+  padding-top: 12px;
+  border-top: 1px solid var(--atlas-line-soft);
+}
+
+.atlas-price-alias-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.atlas-price-alias-row .atlas-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 32px;
+  padding: 0 8px;
+  font-size: 12.5px;
+}
+
+.atlas-price-alias-select {
+  flex: 0 0 132px;
+}
+
+.atlas-price-alias-select .atlas-select {
+  width: 100%;
+  height: 32px;
+  padding: 0 24px 0 8px;
+  font-size: 12px;
+}
+
+.atlas-price-alias-row .atlas-icon-btn {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+}
+
+.atlas-price-empty {
+  margin: 8px 0 0;
+  color: var(--atlas-ink-2);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.atlas-price-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.atlas-price-note {
+  margin: 14px 0 0;
+  color: var(--atlas-ink-2);
+  font-size: 11px;
+  line-height: 1.5;
 }
 
 /* ================================================================= toast */
@@ -6404,7 +9064,7 @@ window.__ModuleLoader__.load({
   }
 }
 
-@container atlaspage (max-width: 860px) {
+@container atlaspage (max-width: 1080px) {
   .atlas-top {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
@@ -6533,6 +9193,22 @@ window.__ModuleLoader__.load({
     margin: 14px 16px 0;
   }
 
+  .atlas-usage-strip {
+    gap: 5px 12px;
+    margin: 10px 16px 0;
+    padding: 8px 10px;
+  }
+
+  .atlas-price-trigger {
+    width: 30px;
+    padding: 0;
+    gap: 0;
+  }
+
+  .atlas-price-trigger .atlas-btn-label {
+    display: none;
+  }
+
   .atlas-metric + .atlas-metric {
     padding-left: 12px;
   }
@@ -6623,6 +9299,7 @@ window.__ModuleLoader__.load({
   }
 
   .atlas-dialog {
+    max-height: calc(100dvh - 32px);
     padding: 18px;
     border-radius: 18px;
   }
@@ -6711,6 +9388,646 @@ window.__ModuleLoader__.load({
   }
 }
 
+/* ====================================================== tags & saved views */
+
+.atlas-row-tags {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.atlas-row-tag {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 88px;
+  padding: 1px 6px;
+  overflow: hidden;
+  border: 1px solid var(--atlas-line-soft);
+  border-radius: 999px;
+  background: var(--atlas-accent-softer);
+  color: var(--atlas-ink-2);
+  font-size: 10px;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.atlas-row-tag.is-more {
+  background: transparent;
+}
+
+.atlas-tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.atlas-tag-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  max-width: 100%;
+  min-height: 24px;
+  padding: 0 4px 0 8px;
+  border: 1px solid color-mix(in srgb, var(--atlas-accent) 18%, var(--atlas-line));
+  border-radius: 999px;
+  background: var(--atlas-accent-softer);
+  color: var(--atlas-ink);
+  font-size: 11.5px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.atlas-tag-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--atlas-ink-2);
+}
+
+@media (hover: hover) {
+  .atlas-tag-remove:not(:disabled):hover {
+    background: var(--atlas-hover);
+    color: var(--atlas-ink);
+  }
+}
+
+.atlas-tag-remove:disabled {
+  opacity: 0.45;
+}
+
+.atlas-tags-empty {
+  margin: 0 0 8px;
+  color: var(--atlas-ink-2);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.atlas-tags-form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.atlas-tags-form .atlas-btn {
+  flex: none;
+}
+
+.atlas-tags-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 32px;
+  padding: 0 9px;
+  font-size: 12.5px;
+}
+
+.atlas-tags-bulk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 7px;
+}
+
+.atlas-tags-error {
+  margin: 6px 0 0;
+  color: var(--atlas-danger);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.atlas-top-tool {
+  flex: none;
+}
+
+.atlas-utility-bar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 8px 22px;
+  border-bottom: 1px solid var(--atlas-line-soft);
+}
+
+.atlas-views-bar,
+.atlas-utility-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.atlas-views-select-wrap {
+  min-width: 150px;
+  max-width: 240px;
+}
+
+.atlas-views-select {
+  width: 100%;
+  min-width: 150px;
+  max-width: 240px;
+  height: 30px;
+  font-size: 12px;
+}
+
+.atlas-views-bar .atlas-icon-btn {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+}
+
+.atlas-advanced-toggle.is-active {
+  border-color: color-mix(in srgb, var(--atlas-accent) 34%, var(--atlas-line));
+  background: var(--atlas-accent-softer);
+  color: var(--atlas-ink);
+}
+
+.atlas-advanced-panel {
+  flex: none;
+  margin: 10px 22px 0;
+  padding: 12px;
+  border: 1px solid var(--atlas-line-soft);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--atlas-accent) 3%, var(--atlas-surface));
+}
+
+.atlas-advanced-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: end;
+  gap: 10px 12px;
+}
+
+.atlas-advanced-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  color: var(--atlas-ink-2);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.atlas-advanced-tags {
+  grid-column: span 2;
+}
+
+.atlas-advanced-label {
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--atlas-ink-2);
+}
+
+.atlas-advanced-hint {
+  font-size: 10.5px;
+  line-height: 1.4;
+  color: var(--atlas-ink-2);
+  opacity: 0.82;
+}
+
+.atlas-advanced-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  max-height: 86px;
+  margin-top: 4px;
+  overflow-y: auto;
+}
+
+.atlas-advanced-chips .atlas-chip {
+  height: 26px;
+  padding: 0 9px;
+  border: 1px solid var(--atlas-line-soft);
+  background: var(--atlas-surface);
+  font-size: 11.5px;
+}
+
+.atlas-advanced-chips .atlas-chip.is-active {
+  border-color: transparent;
+  background: var(--atlas-ink);
+  color: var(--atlas-base);
+}
+
+.atlas-advanced-empty {
+  font-size: 11px;
+  color: var(--atlas-ink-2);
+}
+
+.atlas-advanced-select {
+  display: flex;
+  width: 100%;
+}
+
+.atlas-advanced-select .atlas-select {
+  width: 100%;
+  height: 32px;
+  padding: 0 26px 0 9px;
+  font-size: 12px;
+}
+
+.atlas-advanced-field .atlas-input {
+  width: 100%;
+  height: 32px;
+  padding: 0 8px;
+  background: var(--atlas-surface);
+  font-size: 12px;
+}
+
+.atlas-advanced-checks {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  gap: 8px 16px;
+  margin-top: 2px;
+}
+
+.atlas-advanced-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--atlas-ink-2);
+  font-size: 11.5px;
+  line-height: 1.4;
+  cursor: pointer;
+  user-select: none;
+}
+
+.atlas-advanced-check input {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--atlas-accent);
+}
+
+.atlas-advanced-error {
+  margin: 8px 0 0;
+  color: var(--atlas-danger);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.atlas-bulk-extra-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+/* ================================================ dialogs: trash & audit */
+
+.atlas-dialog-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.atlas-dialog-head .atlas-icon-btn {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+}
+
+.atlas-trash-dialog,
+.atlas-audit-dialog {
+  width: min(620px, 100%);
+}
+
+.atlas-trash-list {
+  max-height: min(48vh, 440px);
+  margin-top: 14px;
+  overflow-y: auto;
+  border-top: 1px solid var(--atlas-line-soft);
+  scrollbar-width: thin;
+}
+
+.atlas-trash-entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 2px;
+  border-bottom: 1px solid var(--atlas-line-soft);
+}
+
+.atlas-trash-entry-main {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.atlas-trash-entry-title {
+  color: var(--atlas-ink);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.atlas-trash-entry-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  color: var(--atlas-ink-2);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.atlas-trash-entry-id {
+  max-width: 180px;
+  overflow: hidden;
+  color: var(--atlas-ink-2);
+  font-family: var(--atlas-code);
+  font-size: 10.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.atlas-trash-entry-actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.atlas-trash-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 30px 8px;
+  color: var(--atlas-ink-2);
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.atlas-trash-empty strong {
+  color: var(--atlas-ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.atlas-trash-foot {
+  align-items: center;
+  margin-top: 16px;
+}
+
+.atlas-trash-busy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: auto;
+  color: var(--atlas-ink-2);
+  font-size: 12px;
+}
+
+.atlas-trash-empty-btn {
+  margin-right: auto;
+  color: var(--atlas-danger);
+}
+
+@media (hover: hover) {
+  .atlas-trash-empty-btn:not(:disabled):hover {
+    background: color-mix(in srgb, var(--atlas-danger) 8%, transparent);
+    color: var(--atlas-danger);
+  }
+}
+
+.atlas-audit-body {
+  max-height: min(52vh, 480px);
+  margin-top: 14px;
+  overflow-y: auto;
+  border-top: 1px solid var(--atlas-line-soft);
+  border-bottom: 1px solid var(--atlas-line-soft);
+  scrollbar-width: thin;
+}
+
+.atlas-audit-state {
+  margin: 0;
+  padding: 26px 6px;
+  color: var(--atlas-ink-2);
+  font-size: 12.5px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.atlas-audit-state.is-error {
+  color: var(--atlas-danger);
+}
+
+.atlas-audit-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 2px;
+  border-bottom: 1px solid var(--atlas-line-soft);
+}
+
+.atlas-audit-entry:last-child {
+  border-bottom: 0;
+}
+
+.atlas-audit-entry-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+
+.atlas-audit-action {
+  color: var(--atlas-ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.atlas-audit-outcome {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--atlas-accent-softer);
+  color: var(--atlas-ink-2);
+  font-size: 10.5px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.atlas-audit-outcome.is-partial {
+  background: color-mix(in srgb, var(--atlas-warn) 16%, transparent);
+  color: color-mix(in srgb, var(--atlas-warn) 43%, var(--atlas-ink));
+}
+
+.atlas-audit-outcome.is-failed {
+  background: color-mix(in srgb, var(--atlas-danger) 12%, transparent);
+  color: var(--atlas-danger);
+}
+
+.atlas-audit-time {
+  margin-left: auto;
+  color: var(--atlas-ink-2);
+  font-size: 11px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.atlas-audit-entry-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  color: var(--atlas-ink-2);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.atlas-audit-entry-ids {
+  overflow: hidden;
+  color: var(--atlas-ink-2);
+  font-family: var(--atlas-code);
+  font-size: 10.5px;
+  line-height: 1.45;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.atlas-audit-total {
+  margin-right: auto;
+  color: var(--atlas-ink-2);
+  font-size: 11.5px;
+}
+
+.atlas-export-formats {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.atlas-export-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 10px 11px;
+  border: 1px solid var(--atlas-line-soft);
+  border-radius: 11px;
+  background: var(--atlas-base);
+  color: var(--atlas-ink-2);
+  font-size: 11.5px;
+  line-height: 1.45;
+  cursor: pointer;
+}
+
+.atlas-export-option.is-active {
+  border-color: color-mix(in srgb, var(--atlas-accent) 36%, var(--atlas-line));
+  background: var(--atlas-accent-softer);
+}
+
+.atlas-export-option input {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin: 2px 0 0;
+  accent-color: var(--atlas-accent);
+}
+
+.atlas-export-option-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.atlas-export-option-text strong {
+  color: var(--atlas-ink);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+@container atlaspage (max-width: 860px) {
+  .atlas-advanced-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .atlas-advanced-tags {
+    grid-column: 1 / -1;
+  }
+}
+
+@container atlaspage (max-width: 620px) {
+  .atlas-top-tool {
+    width: 38px;
+    padding: 0;
+    gap: 0;
+  }
+
+  .atlas-top-tool .atlas-btn-label {
+    display: none;
+  }
+
+  .atlas-utility-bar {
+    padding: 8px 16px;
+  }
+
+  .atlas-views-select-wrap {
+    flex: 1 1 140px;
+    max-width: none;
+  }
+
+  .atlas-views-select {
+    max-width: none;
+  }
+
+  .atlas-advanced-panel {
+    margin: 10px 16px 0;
+  }
+
+  .atlas-trash-entry {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .atlas-trash-entry-actions {
+    justify-content: flex-start;
+  }
+}
+
+@container atlaspage (max-width: 420px) {
+  .atlas-advanced-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .atlas-advanced-tags {
+    grid-column: 1;
+  }
+
+  .atlas-utility-actions .atlas-btn-label {
+    font-size: 11.5px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .atlas-page *,
   .atlas-page *::before,
@@ -6796,11 +10113,36 @@ window.__ModuleLoader__.load({
     return {
       // Pure helpers exposed for the repository's unit tests.
       __test: {
+        MESSAGES,
+        AuditDialog,
+        ExportDialog,
+        TagBulkEditor,
+        TagEditor,
+        TrashDialog,
+        addTagToList,
+        advancedToViewState,
+        buildPriceConfigFromDraft,
+        buildUsagePricing,
+        cleanTagList,
+        clientStateFromHost,
+        countAdvancedFilters,
+        createDefaultPriceConfig,
         deriveUsageView,
         formatCompactTokens,
         formatUsageCost,
+        isDefaultPriceConfig,
+        matchesAdvancedFilters,
+        normalizeClientAdvanced,
+        normalizeClientPriceConfig,
+        normalizeClientViewState,
+        priceDraftFromConfig,
+        removeTagFromList,
+        rowsToCsv,
+        sortSessionRows,
+        summarizeScopeUsage,
         usageCostNanos,
         usageCurrencyForLocale,
+        viewStateKey,
       },
       inject: ['slots', 'locale', 'uiWorkspace', 'workspaces', 'sessions'],
       apply(context) {
@@ -6840,7 +10182,7 @@ window.__ModuleLoader__.load({
             return workspaces.rename(workspaceId, title);
           },
           deleteWorkspace(workspaceId) {
-            return workspaces.delete(workspaceId);
+            return requestHostDeletion({ kind: 'workspace', workspaceId, deleteSessions: false });
           },
           deleteSessions(sessionIds) {
             return requestHostDeletion({ kind: 'sessions', sessionIds: [...sessionIds] });
@@ -6873,6 +10215,42 @@ window.__ModuleLoader__.load({
           },
           loadSessionUsage(sessionIds) {
             return requestHostUsage(sessionIds);
+          },
+          loadPrices() {
+            return requestHostPricing({ action: 'read' }).then(value => value.config);
+          },
+          savePrices(config) {
+            return requestHostPricing({ action: 'write', config }).then(value => value.config);
+          },
+          loadData() {
+            return requestHostData({ action: 'state' });
+          },
+          updateTags(updates) {
+            return requestHostData({ action: 'tags.update', updates });
+          },
+          saveView(view) {
+            return requestHostData({ action: 'views.save', view });
+          },
+          deleteView(id) {
+            return requestHostData({ action: 'views.delete', id });
+          },
+          moveToTrash(sessionIds) {
+            return requestHostData({ action: 'trash.move', sessionIds });
+          },
+          restoreTrash(entryIds) {
+            return requestHostData({ action: 'trash.restore', entryIds });
+          },
+          purgeTrash(entryIds) {
+            return requestHostData({ action: 'trash.purge', entryIds });
+          },
+          emptyTrash() {
+            return requestHostData({ action: 'trash.empty' });
+          },
+          loadAudit(limit) {
+            return requestHostData({ action: 'audit.list', limit });
+          },
+          exportSessions({ format, sessionIds }) {
+            return requestHostData({ action: 'export', format, sessionIds });
           },
           getLocale() {
             return context.locale.getLocale().active;

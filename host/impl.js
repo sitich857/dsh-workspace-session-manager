@@ -1,6 +1,7 @@
 /**
  * Workspace & Session Manager host half — permanent deletion of sessions and
- * workspace+sessions, plus the token usage projection.
+ * workspace+sessions, a recoverable recycle bin, the token usage projection,
+ * durable price settings, and panel-owned tags, views, export, and audit data.
  *
  * DSH's public Session and Workspace services deliberately expose archival but
  * no deletion. This implementation keeps every use of private runtime shape in
@@ -22,18 +23,44 @@
  * @module @local/dsh-atlas/host
  */
 
-import { readdir, rm, rmdir, stat } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
+import { appendFile, cp, mkdir, readFile, readdir, rename, rm, rmdir, stat, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 
 export const ROUTE_PATH = '/api/session-atlas/delete';
 export const USAGE_ROUTE_PATH = '/api/session-atlas/usage';
+export const PRICING_ROUTE_PATH = '/api/session-atlas/pricing';
+export const DATA_ROUTE_PATH = '/api/session-atlas/data';
 export const HOST_SERVICE_NAME = 'sessionAtlas';
 
 const REQUEST_HEADER = 'x-dsh-atlas';
 const REQUEST_HEADER_VALUE = '1';
 const MAX_SESSION_BATCH = 500;
 const MAX_USAGE_SESSION_BATCH = 100;
+const PRICE_CURRENCIES = ['CNY', 'USD'];
+const PRICE_MODEL_KEYS = ['deepseek-flash', 'deepseek-v4-pro'];
+const PRICE_RATE_KEYS = ['miss', 'hit', 'write', 'output'];
+const MAX_PRICE_RATE = 1_000_000;
+const MAX_PRICE_ALIASES = 100;
+const PRICE_ALIAS_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:/+-]{0,127}$/;
+const RESERVED_PRICE_ALIASES = new Set(['__proto__', 'constructor', 'prototype']);
+let priceWriteSequence = 0;
+const ATLAS_STATE_VERSION = 1;
+const MAX_TAG_LENGTH = 32;
+const MAX_TAGS_PER_SESSION = 12;
+const MAX_TAGS_PER_VIEW = 20;
+const MAX_VIEWS = 50;
+const MAX_VIEW_NAME_LENGTH = 60;
+const MAX_VIEW_QUERY_LENGTH = 500;
+const MAX_AUDIT_LIMIT = 500;
+const DEFAULT_AUDIT_LIMIT = 200;
+const MAX_EXPORT_SESSIONS = 50;
+const MAX_TRASH_ENTRIES = 1000;
+const FILTER_VALUES = new Set(['all', 'active', 'pinned', 'running', 'archived']);
+const SORT_VALUES = new Set(['recent', 'oldest', 'title', 'tokens', 'cost']);
+const TAG_NAME_PATTERN = /^[^\u0000-\u001f\u007f]+$/;
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const EFFECT_META = Symbol.for('cordis.effect');
 const ROOT_CONTEXT = Symbol.for('cordis.root');
 const SESSION_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
@@ -478,6 +505,597 @@ export function resolveDshHome(env = process.env, home = homedir()) {
 }
 
 /**
+ * Normalize the price overrides the panel saves. The shape is deliberately
+ * small: two currencies, the two base price rows, an off-peak multiplier, and
+ * optional model aliases. Validation happens here so the Host never writes a
+ * file that the Client cannot use.
+ * @param {unknown} input - candidate price settings.
+ * @returns {{ version: number, CNY: object, USD: object, aliases: Record<string, string> }} validated settings.
+ */
+export function normalizePriceConfig(input) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) {
+    throw new AtlasHostError(400, 'atlas/invalid-pricing', 'price settings must be an object');
+  }
+  if (input.version !== undefined && input.version !== 1) {
+    throw new AtlasHostError(400, 'atlas/invalid-pricing', 'unsupported price settings version');
+  }
+  const output = { version: 1, CNY: null, USD: null, aliases: {} };
+  for (const currency of PRICE_CURRENCIES) {
+    const source = input[currency];
+    if (!source || typeof source !== 'object' || Array.isArray(source)) {
+      throw new AtlasHostError(400, 'atlas/invalid-pricing', `${currency} price settings are missing`);
+    }
+    const factor = source.offPeakFactor;
+    if (typeof factor !== 'number' || !Number.isFinite(factor) || factor < 0 || factor > 1) {
+      throw new AtlasHostError(400, 'atlas/invalid-pricing', `${currency} off-peak multiplier is invalid`);
+    }
+    const models = {};
+    for (const modelKey of PRICE_MODEL_KEYS) {
+      const rates = source.models && source.models[modelKey];
+      if (!rates || typeof rates !== 'object' || Array.isArray(rates)) {
+        throw new AtlasHostError(400, 'atlas/invalid-pricing', `${currency} rates for ${modelKey} are missing`);
+      }
+      const copy = {};
+      for (const rateKey of PRICE_RATE_KEYS) {
+        const value = rates[rateKey];
+        if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > MAX_PRICE_RATE) {
+          throw new AtlasHostError(400, 'atlas/invalid-pricing', `${currency} ${modelKey} ${rateKey} rate is invalid`);
+        }
+        copy[rateKey] = value;
+      }
+      models[modelKey] = copy;
+    }
+    output[currency] = { offPeakFactor: factor, models };
+  }
+
+  const aliases = input.aliases === undefined ? {} : input.aliases;
+  if (!aliases || typeof aliases !== 'object' || Array.isArray(aliases)) {
+    throw new AtlasHostError(400, 'atlas/invalid-pricing', 'model aliases must be an object');
+  }
+  const names = Object.keys(aliases);
+  if (names.length > MAX_PRICE_ALIASES) {
+    throw new AtlasHostError(400, 'atlas/invalid-pricing', `at most ${MAX_PRICE_ALIASES} model aliases are supported`);
+  }
+  const seen = new Set();
+  for (const name of names) {
+    if (!PRICE_ALIAS_PATTERN.test(name) || RESERVED_PRICE_ALIASES.has(name)) {
+      throw new AtlasHostError(400, 'atlas/invalid-pricing', 'model alias name is invalid');
+    }
+    const lower = name.toLowerCase();
+    if (seen.has(lower)) {
+      throw new AtlasHostError(400, 'atlas/invalid-pricing', 'model alias names must be unique');
+    }
+    const target = aliases[name];
+    if (typeof target !== 'string' || !PRICE_MODEL_KEYS.includes(target)) {
+      throw new AtlasHostError(400, 'atlas/invalid-pricing', 'model alias target is invalid');
+    }
+    seen.add(lower);
+    output.aliases[name] = target;
+  }
+  return output;
+}
+
+/**
+ * Resolve the price settings file inside the Harness home. This is the only
+ * location the Host reads or writes for these preferences.
+ * @param {string} [home] - absolute DSH home.
+ * @returns {string} absolute settings file path.
+ */
+export function pricingFilePath(home = resolveDshHome()) {
+  return join(resolve(home), 'session-atlas', 'pricing.json');
+}
+
+/**
+ * Read saved price settings. A missing file means the built-in prices should
+ * be used; malformed values throw so the route can fall back explicitly.
+ * @param {string} [home] - absolute DSH home.
+ * @returns {Promise<object | null>} saved settings, or null when absent.
+ */
+export async function readPricingConfig(home = resolveDshHome()) {
+  let raw;
+  try {
+    raw = await readFile(pricingFilePath(home), 'utf8');
+  } catch (error) {
+    if (error && error.code === 'ENOENT') return null;
+    throw error;
+  }
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    throw new AtlasHostError(500, 'atlas/invalid-pricing-file', 'saved price settings are not valid JSON');
+  }
+  return normalizePriceConfig(parsed);
+}
+
+/**
+ * Write price settings atomically under the Harness home. The temporary file
+ * keeps a partially written settings file from replacing a good one.
+ * @param {string} home - absolute DSH home.
+ * @param {unknown} input - candidate settings.
+ * @returns {Promise<object>} normalized settings that were written.
+ */
+async function writeJsonAtomic(file, value) {
+  priceWriteSequence += 1;
+  const temp = `${file}.${process.pid}.${Date.now()}.${priceWriteSequence}.tmp`;
+  await mkdir(dirname(file), { recursive: true, mode: 0o700 });
+  try {
+    await writeFile(temp, `${JSON.stringify(value, null, 2)}\n`, { encoding: 'utf8', mode: 0o600 });
+    await rename(temp, file);
+  } catch (error) {
+    await rm(temp, { force: true }).catch(() => {});
+    throw error;
+  }
+}
+
+export async function writePricingConfig(home, input) {
+  const config = normalizePriceConfig(input);
+  const file = pricingFilePath(home);
+  await writeJsonAtomic(file, config);
+  return config;
+}
+
+/**
+ * Root folder for this plugin's own durable state (tags, saved views,
+ * recycle-bin metadata, and the append-only audit log).
+ * @param {string} [home] - absolute DSH home.
+ * @returns {string} absolute directory path.
+ */
+export function atlasDataDir(home = resolveDshHome()) {
+  return join(resolve(home), 'session-atlas');
+}
+
+export function atlasStatePath(home = resolveDshHome()) {
+  return join(atlasDataDir(home), 'state.json');
+}
+
+export function atlasAuditPath(home = resolveDshHome()) {
+  return join(atlasDataDir(home), 'audit.jsonl');
+}
+
+export function atlasTrashDir(home = resolveDshHome()) {
+  return join(atlasDataDir(home), 'trash');
+}
+
+function invalidState(message) {
+  return new AtlasHostError(500, 'atlas/invalid-state', message);
+}
+
+function invalidRequest(message) {
+  return new AtlasHostError(400, 'atlas/invalid-request', message);
+}
+
+function plainObject(value) {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
+function parseTagList(input, limit, makeError) {
+  if (!Array.isArray(input)) throw makeError('tags must be an array');
+  const tags = [];
+  const seen = new Set();
+  for (const raw of input) {
+    if (typeof raw !== 'string') throw makeError('each tag must be a string');
+    const name = raw.trim().replace(/\s+/g, ' ');
+    if (name.length === 0 || name.length > MAX_TAG_LENGTH || !TAG_NAME_PATTERN.test(name)) {
+      throw makeError('tag name is invalid or too long');
+    }
+    const lower = name.toLowerCase();
+    if (seen.has(lower)) continue;
+    seen.add(lower);
+    tags.push(name);
+  }
+  if (tags.length > limit) throw makeError(`at most ${limit} tags are allowed`);
+  return tags;
+}
+
+function shortText(value, maxLength, field, makeError) {
+  if (value === undefined || value === null) return '';
+  if (typeof value !== 'string') throw makeError(`${field} must be a string`);
+  const text = value.trim();
+  if (text.length === 0) return '';
+  if (text.length > maxLength || !TAG_NAME_PATTERN.test(text)) {
+    throw makeError(`${field} is invalid or too long`);
+  }
+  return text;
+}
+
+function viewDate(value, field, makeError) {
+  if (value === undefined || value === null || value === '') return '';
+  if (typeof value !== 'string' || !DATE_PATTERN.test(value)) {
+    throw makeError(`${field} must be a YYYY-MM-DD date`);
+  }
+  const [year, month, day] = value.split('-').map(Number);
+  const date = new Date(year, month - 1, day);
+  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) {
+    throw makeError(`${field} is not a valid calendar date`);
+  }
+  return value;
+}
+
+function tokenBound(value, field, makeError) {
+  if (value === undefined || value === null || value === '') return null;
+  const number = typeof value === 'number' ? value : Number(value);
+  if (!Number.isFinite(number) || number < 0 || number > 1e15) {
+    throw makeError(`${field} must be a non-negative number`);
+  }
+  return Math.floor(number);
+}
+
+export function emptyAdvancedFilters() {
+  return {
+    tags: [],
+    model: '',
+    preset: '',
+    from: '',
+    to: '',
+    minTokens: null,
+    maxTokens: null,
+    needsMigration: false,
+    hasUnpriced: false,
+  };
+}
+
+export function normalizeAdvancedFilters(input, makeError = invalidRequest) {
+  const source = plainObject(input) ? input : {};
+  const tags = source.tags === undefined ? [] : parseTagList(source.tags, MAX_TAGS_PER_VIEW, makeError);
+  const minTokens = tokenBound(source.minTokens, 'minTokens', makeError);
+  const maxTokens = tokenBound(source.maxTokens, 'maxTokens', makeError);
+  if (minTokens !== null && maxTokens !== null && minTokens > maxTokens) {
+    throw makeError('minTokens must not exceed maxTokens');
+  }
+  return {
+    tags,
+    model: shortText(source.model, 160, 'model', makeError),
+    preset: shortText(source.preset, 128, 'preset', makeError),
+    from: viewDate(source.from, 'from', makeError),
+    to: viewDate(source.to, 'to', makeError),
+    minTokens,
+    maxTokens,
+    needsMigration: source.needsMigration === true,
+    hasUnpriced: source.hasUnpriced === true,
+  };
+}
+
+export function normalizeSavedViewState(input, makeError = invalidRequest) {
+  if (!plainObject(input)) throw makeError('view state must be an object');
+  const scope = input.scope === undefined ? 'all' : input.scope;
+  if (typeof scope !== 'string'
+    || (scope !== 'all' && scope !== 'unfiled' && !isSafeWorkspaceId(scope))) {
+    throw makeError('view scope is invalid');
+  }
+  const filter = input.filter === undefined ? 'all' : input.filter;
+  if (!FILTER_VALUES.has(filter)) throw makeError('view filter is invalid');
+  const sort = input.sort === undefined ? 'recent' : input.sort;
+  if (!SORT_VALUES.has(sort)) throw makeError('view sort is invalid');
+  const query = input.query === undefined ? '' : input.query;
+  if (typeof query !== 'string' || query.length > MAX_VIEW_QUERY_LENGTH) {
+    throw makeError('view query is invalid or too long');
+  }
+  return {
+    scope,
+    filter,
+    sort,
+    query,
+    advanced: normalizeAdvancedFilters(input.advanced, makeError),
+  };
+}
+
+function normalizeStoredView(input) {
+  if (!plainObject(input) || typeof input.id !== 'string'
+    || !/^[A-Za-z0-9-]{8,64}$/.test(input.id)) {
+    throw invalidState('saved view id is invalid');
+  }
+  if (typeof input.name !== 'string' || input.name.trim().length === 0
+    || input.name.trim().length > MAX_VIEW_NAME_LENGTH || !TAG_NAME_PATTERN.test(input.name)) {
+    throw invalidState('saved view name is invalid');
+  }
+  if (!Number.isFinite(input.createdAt) || !Number.isFinite(input.updatedAt)) {
+    throw invalidState('saved view timestamps are invalid');
+  }
+  return {
+    id: input.id,
+    name: input.name.trim(),
+    createdAt: input.createdAt,
+    updatedAt: input.updatedAt,
+    state: normalizeSavedViewState(input.state, invalidState),
+  };
+}
+
+function safeRelative(value, makeError = invalidState) {
+  if (typeof value !== 'string' || value.length === 0 || isAbsolute(value)) {
+    throw makeError('trash directory relative path is invalid');
+  }
+  const parts = value.split(/[\\/]+/);
+  if (parts.some(part => part === '' || part === '.' || part === '..')) {
+    throw makeError('trash directory relative path is invalid');
+  }
+  return value;
+}
+
+function normalizeStoredTrashEntry(input) {
+  if (!plainObject(input) || typeof input.id !== 'string'
+    || !/^[A-Za-z0-9-]{8,64}$/.test(input.id)) {
+    throw invalidState('trash entry id is invalid');
+  }
+  if (!isSafeSessionId(input.sessionId)) throw invalidState('trash session id is invalid');
+  if (typeof input.title !== 'string' || input.title.length > 500) {
+    throw invalidState('trash title is invalid');
+  }
+  if (!Number.isFinite(input.movedAt) || input.movedAt < 0) {
+    throw invalidState('trash movedAt is invalid');
+  }
+  if (!Array.isArray(input.dirs) || input.dirs.length === 0 || input.dirs.length > 32) {
+    throw invalidState('trash directories are invalid');
+  }
+  const dirs = input.dirs.map((dir) => {
+    if (!plainObject(dir) || typeof dir.root !== 'string' || !isAbsolute(dir.root)) {
+      throw invalidState('trash directory root is invalid');
+    }
+    if (typeof dir.blob !== 'string' || !/^\d+$/.test(dir.blob)) {
+      throw invalidState('trash directory blob is invalid');
+    }
+    return { root: dir.root, relative: safeRelative(dir.relative), blob: dir.blob };
+  });
+  if (input.workspaceId !== null && input.workspaceId !== undefined
+    && !isSafeWorkspaceId(input.workspaceId)) {
+    throw invalidState('trash workspace id is invalid');
+  }
+  if (input.nextSessionId !== null && input.nextSessionId !== undefined
+    && !isSafeSessionId(input.nextSessionId)) {
+    throw invalidState('trash next session id is invalid');
+  }
+  if (!Number.isFinite(input.workspaceIndex) || input.workspaceIndex < 0) {
+    throw invalidState('trash workspace index is invalid');
+  }
+  if (typeof input.workspaceTitle !== 'string' || input.workspaceTitle.length > 300) {
+    throw invalidState('trash workspace title is invalid');
+  }
+  if (typeof input.workspacePath !== 'string' || input.workspacePath.length > 4096) {
+    throw invalidState('trash workspace path is invalid');
+  }
+  return {
+    id: input.id,
+    sessionId: input.sessionId,
+    title: input.title,
+    movedAt: input.movedAt,
+    dirs,
+    workspaceId: input.workspaceId ?? null,
+    workspaceTitle: input.workspaceTitle,
+    workspacePath: input.workspacePath,
+    workspaceIndex: Math.floor(input.workspaceIndex),
+    nextSessionId: input.nextSessionId ?? null,
+    archived: input.archived === true,
+    pinned: input.pinned === true,
+  };
+}
+
+/**
+ * Validate and normalize the complete plugin state. State errors fail closed:
+ * an unreadable state file must never look like an empty recycle bin.
+ */
+export function normalizeAtlasState(input) {
+  if (!plainObject(input) || input.version !== ATLAS_STATE_VERSION) {
+    throw invalidState('unsupported or missing atlas state version');
+  }
+  if (!plainObject(input.tags)) throw invalidState('tags must be an object');
+  const tags = {};
+  for (const [sessionId, value] of Object.entries(input.tags)) {
+    if (!isSafeSessionId(sessionId)) throw invalidState('tagged session id is invalid');
+    tags[sessionId] = parseTagList(value, MAX_TAGS_PER_SESSION, invalidState);
+  }
+  if (!Array.isArray(input.views) || input.views.length > MAX_VIEWS) {
+    throw invalidState('saved views are invalid');
+  }
+  const views = input.views.map(normalizeStoredView);
+  if (new Set(views.map(view => view.name.toLowerCase())).size !== views.length) {
+    throw invalidState('saved view names must be unique');
+  }
+  if (!Array.isArray(input.trash) || input.trash.length > MAX_TRASH_ENTRIES) {
+    throw invalidState('recycle bin is invalid');
+  }
+  const trash = input.trash.map(normalizeStoredTrashEntry);
+  if (new Set(trash.map(entry => entry.id)).size !== trash.length
+    || new Set(trash.map(entry => entry.sessionId)).size !== trash.length) {
+    throw invalidState('recycle bin entries must be unique');
+  }
+  return { version: ATLAS_STATE_VERSION, tags, views, trash };
+}
+
+export function emptyAtlasState() {
+  return { version: ATLAS_STATE_VERSION, tags: {}, views: [], trash: [] };
+}
+
+export async function readAtlasState(home = resolveDshHome()) {
+  let raw;
+  try {
+    raw = await readFile(atlasStatePath(home), 'utf8');
+  } catch (error) {
+    if (error && error.code === 'ENOENT') return emptyAtlasState();
+    throw error;
+  }
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    throw invalidState('saved atlas state is not valid JSON');
+  }
+  return normalizeAtlasState(parsed);
+}
+
+export async function writeAtlasState(home, input) {
+  const state = normalizeAtlasState(input);
+  await writeJsonAtomic(atlasStatePath(home), state);
+  return state;
+}
+
+export function publicAtlasState(state) {
+  const normalized = normalizeAtlasState(state);
+  return {
+    tags: Object.fromEntries(Object.entries(normalized.tags).map(([id, tags]) => [id, [...tags]])),
+    views: normalized.views.map(view => ({
+      ...view,
+      state: {
+        ...view.state,
+        advanced: { ...view.state.advanced, tags: [...view.state.advanced.tags] },
+      },
+    })),
+    trash: normalized.trash.map(({ dirs, ...entry }) => ({ ...entry })),
+  };
+}
+
+export function normalizeTagUpdates(input) {
+  if (!Array.isArray(input) || input.length === 0 || input.length > MAX_SESSION_BATCH) {
+    throw invalidRequest('updates must be a non-empty array within the batch limit');
+  }
+  const updates = [];
+  const seen = new Set();
+  for (const update of input) {
+    if (!plainObject(update) || !isSafeSessionId(update.sessionId)) {
+      throw invalidRequest('update session id is invalid');
+    }
+    if (seen.has(update.sessionId)) throw invalidRequest('duplicate session id in tag updates');
+    seen.add(update.sessionId);
+    updates.push({
+      sessionId: update.sessionId,
+      tags: parseTagList(update.tags, MAX_TAGS_PER_SESSION, invalidRequest),
+    });
+  }
+  return updates;
+}
+
+export function applyTagUpdates(state, updates) {
+  for (const update of updates) {
+    if (update.tags.length === 0) delete state.tags[update.sessionId];
+    else state.tags[update.sessionId] = update.tags;
+  }
+  return state;
+}
+
+export function saveViewInState(state, input) {
+  if (!plainObject(input)) throw invalidRequest('view must be an object');
+  if (typeof input.name !== 'string') throw invalidRequest('view name must be a string');
+  const name = input.name.trim();
+  if (name.length === 0 || name.length > MAX_VIEW_NAME_LENGTH || !TAG_NAME_PATTERN.test(name)) {
+    throw invalidRequest(`view name must be 1-${MAX_VIEW_NAME_LENGTH} characters`);
+  }
+  const id = input.id === undefined || input.id === null || input.id === ''
+    ? null
+    : input.id;
+  if (id !== null && (typeof id !== 'string' || !/^[A-Za-z0-9-]{8,64}$/.test(id))) {
+    throw invalidRequest('view id is invalid');
+  }
+  const viewState = normalizeSavedViewState(input.state, invalidRequest);
+  const duplicate = state.views.find(view => view.name.toLowerCase() === name.toLowerCase()
+    && (id === null || view.id !== id));
+  if (duplicate) {
+    throw new AtlasHostError(409, 'atlas/view-duplicate', 'a saved view with that name already exists');
+  }
+  const now = Date.now();
+  if (id !== null) {
+    const index = state.views.findIndex(view => view.id === id);
+    if (index < 0) throw new AtlasHostError(404, 'atlas/view-not-found', 'saved view does not exist');
+    const existing = state.views[index];
+    const updated = { ...existing, name, state: viewState, updatedAt: now };
+    state.views[index] = updated;
+    return updated;
+  }
+  if (state.views.length >= MAX_VIEWS) {
+    throw new AtlasHostError(409, 'atlas/view-limit', `at most ${MAX_VIEWS} saved views are allowed`);
+  }
+  const created = { id: randomUUID(), name, createdAt: now, updatedAt: now, state: viewState };
+  state.views.push(created);
+  return created;
+}
+
+export function deleteViewInState(state, id) {
+  if (typeof id !== 'string' || !/^[A-Za-z0-9-]{8,64}$/.test(id)) {
+    throw invalidRequest('view id is invalid');
+  }
+  const index = state.views.findIndex(view => view.id === id);
+  if (index < 0) throw new AtlasHostError(404, 'atlas/view-not-found', 'saved view does not exist');
+  state.views.splice(index, 1);
+  return state;
+}
+
+/**
+ * Serialized owner of state.json and audit.jsonl. All mutations run one at a
+ * time, read the latest validated state, and atomically replace the file.
+ */
+export class AtlasDataStore {
+  constructor(home = resolveDshHome()) {
+    this.home = resolve(home);
+    this.stateChain = Promise.resolve();
+    this.auditChain = Promise.resolve();
+  }
+
+  async readState() {
+    return readAtlasState(this.home);
+  }
+
+  async publicState() {
+    return publicAtlasState(await this.readState());
+  }
+
+  async update(mutator) {
+    const previous = this.stateChain;
+    let release;
+    this.stateChain = new Promise((resolvePromise) => { release = resolvePromise; });
+    await previous.catch(() => {});
+    try {
+      const state = await readAtlasState(this.home);
+      const result = await mutator(state);
+      const normalized = normalizeAtlasState(state);
+      await writeAtlasState(this.home, normalized);
+      return { state: normalized, result };
+    } finally {
+      release();
+    }
+  }
+
+  async appendAudit(entry) {
+    const previous = this.auditChain;
+    let release;
+    this.auditChain = new Promise((resolvePromise) => { release = resolvePromise; });
+    await previous.catch(() => {});
+    try {
+      await mkdir(atlasDataDir(this.home), { recursive: true, mode: 0o700 });
+      await appendFile(atlasAuditPath(this.home), `${JSON.stringify(entry)}\n`, {
+        encoding: 'utf8',
+        mode: 0o600,
+      });
+    } finally {
+      release();
+    }
+  }
+
+  async listAudit(limit = DEFAULT_AUDIT_LIMIT) {
+    let raw;
+    try {
+      raw = await readFile(atlasAuditPath(this.home), 'utf8');
+    } catch (error) {
+      if (error && error.code === 'ENOENT') return { entries: [], total: 0 };
+      throw error;
+    }
+    const entries = [];
+    for (const line of raw.split('\n')) {
+      if (!line.trim()) continue;
+      try {
+        const entry = JSON.parse(line);
+        if (plainObject(entry) && typeof entry.action === 'string' && typeof entry.time === 'number') {
+          entries.push(entry);
+        }
+      } catch {
+        // A torn or manually edited line is skipped; the rest stays readable.
+      }
+    }
+    const safeLimit = Number.isInteger(limit) && limit > 0
+      ? Math.min(limit, MAX_AUDIT_LIMIT)
+      : DEFAULT_AUDIT_LIMIT;
+    return { entries: entries.slice(-safeLimit).reverse(), total: entries.length };
+  }
+}
+
+/**
  * Locate every session directory for one id across the configured storage
  * roots and the Harness-home default.
  * @param {readonly string[]} roots - project-session roots to scan.
@@ -647,14 +1265,77 @@ function errorMessage(error) {
   return error instanceof Error ? error.message : String(error);
 }
 
+function isSafeRelativePath(value) {
+  if (typeof value !== 'string' || value.length === 0 || isAbsolute(value)) return false;
+  const parts = value.split(/[\\/]+/);
+  return parts.every(part => part !== '' && part !== '.' && part !== '..');
+}
+
+function resolveStoredTarget(root, relativePath) {
+  const absoluteRoot = resolve(root);
+  if (!isSafeRelativePath(relativePath)) throw invalidState('stored session path is invalid');
+  const target = resolve(absoluteRoot, relativePath);
+  const rel = relative(absoluteRoot, target);
+  if (!rel || rel === '..' || rel.startsWith(`..${sep}`) || isAbsolute(rel)) {
+    throw invalidState('stored session path escapes its root');
+  }
+  return target;
+}
+
+export function normalizeEntryIds(input) {
+  if (!Array.isArray(input) || input.length === 0) {
+    throw invalidRequest('entryIds must be a non-empty array');
+  }
+  if (input.length > MAX_SESSION_BATCH) {
+    throw new AtlasHostError(400, 'atlas/too-many-sessions', `at most ${MAX_SESSION_BATCH} entries are allowed`);
+  }
+  const ids = [];
+  for (const value of input) {
+    if (typeof value !== 'string' || !/^[A-Za-z0-9-]{8,64}$/.test(value)) {
+      throw invalidRequest('invalid recycle-bin entry id');
+    }
+    if (!ids.includes(value)) ids.push(value);
+  }
+  return ids;
+}
+
+async function movePath(source, target) {
+  await mkdir(dirname(target), { recursive: true });
+  try {
+    await rename(source, target);
+    return;
+  } catch (error) {
+    if (!error || error.code !== 'EXDEV') throw error;
+  }
+  try {
+    await cp(source, target, {
+      recursive: true,
+      errorOnExist: true,
+      force: false,
+      preserveTimestamps: true,
+    });
+  } catch (error) {
+    await rm(target, { recursive: true, force: true }).catch(() => {});
+    throw error;
+  }
+  try {
+    await rm(source, { recursive: true, force: true });
+  } catch (error) {
+    await rm(target, { recursive: true, force: true }).catch(() => {});
+    throw error;
+  }
+}
+
 /** Deletion engine shared by the HTTP route and the provided Host service. */
 export class AtlasDeletionEngine {
   /**
    * @param {any} ctx - the Host context carrying Workspace and Session services.
+   * @param {AtlasDataStore} [store] - durable tag, view, trash, and audit store.
    */
-  constructor(ctx) {
+  constructor(ctx, store) {
     this.ctx = ctx;
     this.dshHome = resolveDshHome();
+    this.store = store || new AtlasDataStore(this.dshHome);
   }
 
   warn(message, ...args) {
@@ -908,6 +1589,52 @@ export class AtlasDeletionEngine {
   }
 
   /**
+   * Rebuild a missing cold-list projection cache after a restore. Trash now
+   * keeps the cache, but sessions restored by earlier versions may have lost
+   * it; preparing the observed data and checkpointing it restores the title
+   * and list hints without opening a conversation or making a model request.
+   * @param {string} sessionId - restored cold session identity.
+   * @returns {Promise<boolean>} whether a cache was already present or written.
+   */
+  async rehydrateSessionProjectionCache(sessionId) {
+    try {
+      const sessionQuery = this.ctx.get('sessionQuery');
+      const sessions = this.ctx.get('sessions');
+      const cache = this.ctx.get('sessionProjectionCache');
+      if (!sessionQuery || typeof sessionQuery.observeSession !== 'function'
+        || !sessions || typeof sessions.prepare !== 'function'
+        || !cache || typeof cache.write !== 'function') {
+        return false;
+      }
+      const persistence = this.ctx.sessionPersistence;
+      if (persistence && typeof persistence.stat === 'function'
+        && typeof cache.checkpointRowsForHeader === 'function') {
+        const snapshot = await persistence.stat(sessionId);
+        if (snapshot && cache.checkpointRowsForHeader(snapshot.header)) return true;
+      }
+      let observation;
+      try {
+        observation = await sessionQuery.observeSession(sessionId, { projectionMode: 'all' });
+        const session = sessions.prepare(observation.data, { mode: 'restore' });
+        await cache.write(session);
+        return true;
+      } finally {
+        if (observation && typeof observation[Symbol.dispose] === 'function') {
+          try {
+            observation[Symbol.dispose]();
+          } catch {
+            // Best-effort release of the prepared observation.
+          }
+        }
+      }
+    } catch (error) {
+      this.warn('session-atlas: projection-cache rehydration failed for %s: %s',
+        sessionId, errorMessage(error));
+      return false;
+    }
+  }
+
+  /**
    * Read every raw accounted session id from one Workspace entity.
    * @param {any} entity - Workspace entity.
    * @returns {string[]} accounted session ids.
@@ -1037,6 +1764,528 @@ export class AtlasDeletionEngine {
     }
   }
 
+  async safeAudit(entry) {
+    try {
+      await this.store.appendAudit({
+        id: randomUUID(),
+        time: Date.now(),
+        ...entry,
+      });
+      return true;
+    } catch (error) {
+      this.warn('session-atlas: audit append failed: %s', errorMessage(error));
+      return false;
+    }
+  }
+
+  async removeTagsFor(sessionIds) {
+    const ids = sessionIds.filter(isSafeSessionId);
+    if (ids.length === 0) return;
+    try {
+      await this.store.update((state) => {
+        for (const id of ids) delete state.tags[id];
+      });
+    } catch (error) {
+      this.warn('session-atlas: tag cleanup failed: %s', errorMessage(error));
+    }
+  }
+
+  async sessionTitle(sessionId) {
+    try {
+      const query = this.ctx.get('sessionQuery');
+      if (query && typeof query.readTitle === 'function') {
+        const snapshot = await query.readTitle(sessionId);
+        const title = snapshot && typeof snapshot.title === 'string' ? snapshot.title.trim() : '';
+        if (title) return title.slice(0, 500);
+      }
+    } catch {
+      // A title is display metadata only; fall back to the session id.
+    }
+    return sessionId.slice(0, 500);
+  }
+
+  workspaceSnapshotFor(sessionId) {
+    const registry = this.ctx.workspaceRegistry;
+    let entity = null;
+    let ids = [];
+    let index = -1;
+    for (const candidate of this.registryEntities()) {
+      const list = this.workspaceSessionIds(candidate);
+      const at = list.indexOf(sessionId);
+      if (at >= 0) {
+        entity = candidate;
+        ids = list;
+        index = at;
+        break;
+      }
+    }
+    let state;
+    try {
+      state = registry && typeof registry.requireState === 'function' ? registry.requireState() : undefined;
+    } catch {
+      state = undefined;
+    }
+    return {
+      workspaceId: entity && typeof entity.id === 'string' ? entity.id : null,
+      workspaceTitle: entity && typeof entity.title === 'string' ? entity.title.slice(0, 300) : '',
+      workspacePath: entity && typeof entity.path === 'string' ? entity.path.slice(0, 4096) : '',
+      workspaceIndex: index >= 0 ? index : 0,
+      nextSessionId: index >= 0 && index + 1 < ids.length && isSafeSessionId(ids[index + 1])
+        ? ids[index + 1]
+        : null,
+      archived: Boolean(state && Array.isArray(state.archivedSessionIds)
+        && state.archivedSessionIds.includes(sessionId)),
+      pinned: Boolean(state && Array.isArray(state.pinnedSessionIds)
+        && state.pinnedSessionIds.includes(sessionId)),
+    };
+  }
+
+  async moveSessionDirsToTrash(dirs, entryId) {
+    const entryDir = join(atlasTrashDir(this.dshHome), entryId);
+    const roots = this.sessionsRoots().map(root => resolve(root));
+    const moved = [];
+    try {
+      await mkdir(entryDir, { recursive: true, mode: 0o700 });
+      for (const dir of dirs) {
+        const source = resolve(dir);
+        let matchedRoot = null;
+        let relativePath = null;
+        for (const root of roots) {
+          const rel = relative(root, source);
+          if (rel !== '' && rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel)) {
+            matchedRoot = root;
+            relativePath = rel;
+            break;
+          }
+        }
+        if (!matchedRoot || relativePath === null || !isSafeRelativePath(relativePath)) {
+          throw new AtlasHostError(400, 'atlas/unsupported-storage',
+            'a session directory is outside the configured session roots');
+        }
+        const blob = String(moved.length);
+        const blobPath = join(entryDir, blob);
+        await movePath(source, blobPath);
+        moved.push({
+          root: matchedRoot,
+          relative: relativePath,
+          blob,
+          source,
+          blobPath,
+        });
+      }
+      for (const item of moved) {
+        try {
+          await rmdir(dirname(item.source));
+        } catch {
+          // The project directory still holds other sessions or is already gone.
+        }
+      }
+      return moved.map(({ source, blobPath, ...rest }) => rest);
+    } catch (error) {
+      for (const item of [...moved].reverse()) {
+        try {
+          await movePath(item.blobPath, item.source);
+        } catch (rollbackError) {
+          this.warn('session-atlas: trash rollback failed for %s: %s', item.source, errorMessage(rollbackError));
+        }
+      }
+      await rm(entryDir, { recursive: true, force: true }).catch(() => {});
+      throw error;
+    }
+  }
+
+  async restoreMovedSessionDirs(entry) {
+    const entryDir = join(atlasTrashDir(this.dshHome), entry.id);
+    const moved = [];
+    try {
+      for (const dir of entry.dirs) {
+        const target = resolveStoredTarget(dir.root, dir.relative);
+        const blobPath = join(entryDir, dir.blob);
+        const blobStat = await stat(blobPath);
+        if (!blobStat.isDirectory() && !blobStat.isFile()) {
+          throw new Error(`recycle-bin data is not a file or directory: ${blobPath}`);
+        }
+        let targetExists = true;
+        try {
+          await stat(target);
+        } catch (error) {
+          if (error && error.code === 'ENOENT') targetExists = false;
+          else throw error;
+        }
+        if (targetExists) {
+          throw new AtlasHostError(409, 'atlas/restore-conflict',
+            'a session directory already exists at the original path');
+        }
+        await movePath(blobPath, target);
+        moved.push({ blobPath, target });
+      }
+      await rm(entryDir, { recursive: true, force: true });
+    } catch (error) {
+      for (const item of moved.reverse()) {
+        try {
+          await movePath(item.target, item.blobPath);
+        } catch (rollbackError) {
+          this.warn('session-atlas: restore rollback failed for %s: %s', item.target, errorMessage(rollbackError));
+        }
+      }
+      throw error;
+    }
+  }
+
+  async sessionExists(sessionId) {
+    const persistence = this.ctx.sessionPersistence;
+    if (persistence && typeof persistence.stat === 'function') {
+      if (await persistence.stat(sessionId)) return true;
+    }
+    const sessions = this.sessions();
+    return Boolean(sessions && typeof sessions.get === 'function' && sessions.get(sessionId));
+  }
+
+  async restoreWorkspaceMembership(sessionId, snapshot) {
+    const warnings = [];
+    const registry = this.ctx.workspaceRegistry;
+    if (!registry) return ['the workspace registry is unavailable'];
+    let entity = null;
+    if (snapshot.workspaceId) {
+      try {
+        entity = typeof registry.get === 'function' ? registry.get(snapshot.workspaceId) || null : null;
+      } catch (error) {
+        warnings.push(`workspace lookup failed: ${errorMessage(error)}`);
+      }
+      if (!entity && snapshot.workspacePath) {
+        let directoryExists = false;
+        try {
+          directoryExists = (await stat(snapshot.workspacePath)).isDirectory();
+        } catch {
+          directoryExists = false;
+        }
+        if (!directoryExists) {
+          warnings.push('the original workspace directory is unavailable; the session was restored without a workspace');
+        } else {
+          try {
+            entity = await registry.create(snapshot.workspacePath, snapshot.workspaceTitle || undefined);
+          } catch (error) {
+            warnings.push(`workspace could not be recreated: ${errorMessage(error)}`);
+          }
+        }
+      }
+    }
+    if (entity) {
+      try {
+        await entity.attachSession(sessionId);
+        if (typeof entity.insertSessionBefore === 'function') {
+          const current = this.workspaceSessionIds(entity).filter(id => id !== sessionId);
+          let anchor;
+          if (snapshot.nextSessionId && current.includes(snapshot.nextSessionId)) {
+            anchor = snapshot.nextSessionId;
+          } else if (Number.isInteger(snapshot.workspaceIndex)
+            && snapshot.workspaceIndex >= 0
+            && snapshot.workspaceIndex < current.length) {
+            anchor = current[snapshot.workspaceIndex];
+          }
+          if (anchor !== undefined) await entity.insertSessionBefore(sessionId, anchor);
+          else await entity.insertSessionBefore(sessionId);
+        }
+      } catch (error) {
+        warnings.push(`workspace membership could not be restored: ${errorMessage(error)}`);
+      }
+    } else if (snapshot.workspaceId) {
+      warnings.push('the original workspace is unavailable; the session was restored without a workspace');
+    }
+    if (snapshot.archived) {
+      try {
+        await registry.archiveSession(sessionId);
+      } catch (error) {
+        warnings.push(`archive state could not be restored: ${errorMessage(error)}`);
+      }
+    }
+    if (snapshot.pinned) {
+      try {
+        await registry.pinSession(sessionId);
+      } catch (error) {
+        warnings.push(`pin state could not be restored: ${errorMessage(error)}`);
+      }
+    }
+    return warnings;
+  }
+
+  async notifySessionAdded(sessionId) {
+    try {
+      const controller = this.ctx.get('sessionController');
+      if (!controller || typeof controller.list !== 'function') return false;
+      const value = await controller.list({}, new AbortController().signal);
+      const items = value && Array.isArray(value.items) ? value.items : [];
+      const summary = items.find(item => item && item.sessionId === sessionId);
+      if (!summary) return false;
+      this.ctx.emit?.('api-session/added', summary);
+      return true;
+    } catch (error) {
+      this.warn('session-atlas: restored-session notification failed for %s: %s', sessionId, errorMessage(error));
+      return false;
+    }
+  }
+
+  async trashSessions(input) {
+    const ids = normalizeSessionIds(input);
+    const plans = await this.preflight(ids);
+    const missingFiles = plans.filter(plan => plan.dirs.length === 0).map(plan => plan.id);
+    if (missingFiles.length > 0) {
+      throw new AtlasHostError(400, 'atlas/no-session-files',
+        'some sessions have no JSONL files to move to the recycle bin', { sessionIds: missingFiles });
+    }
+    const report = { completed: [], entryIds: [], errors: [], warnings: [] };
+    const outcome = await this.store.update(async (state) => {
+      if (state.trash.length + plans.length > MAX_TRASH_ENTRIES) {
+        throw new AtlasHostError(409, 'atlas/trash-full', 'the recycle bin is full');
+      }
+      for (const plan of plans) {
+        const id = plan.id;
+        const entryId = randomUUID();
+        const wasLive = Boolean(plan.agent || plan.liveSession);
+        let snapshot = null;
+        let moved = null;
+        let detached = false;
+        try {
+          if (wasLive) await this.disposeLive(plan);
+          const title = await this.sessionTitle(id);
+          snapshot = this.workspaceSnapshotFor(id);
+          moved = await this.moveSessionDirsToTrash(plan.dirs, entryId);
+          await this.detachFromWorkspaceRegistry(id);
+          detached = true;
+          state.trash.push({
+            id: entryId,
+            sessionId: id,
+            title,
+            movedAt: Date.now(),
+            dirs: moved,
+            ...snapshot,
+          });
+          report.completed.push(id);
+          report.entryIds.push(entryId);
+          if (!wasLive) {
+            try {
+              this.ctx.emit?.('api-session/removed', id);
+            } catch (error) {
+              this.warn('session-atlas: trash notification failed for %s: %s', id, errorMessage(error));
+            }
+          }
+        } catch (error) {
+          if (moved) {
+            for (const item of [...moved].reverse()) {
+              try {
+                await movePath(join(atlasTrashDir(this.dshHome), entryId, item.blob),
+                  join(item.root, item.relative));
+              } catch (rollbackError) {
+                this.warn('session-atlas: trash rollback failed for %s: %s', id, errorMessage(rollbackError));
+              }
+            }
+            await rm(join(atlasTrashDir(this.dshHome), entryId), { recursive: true, force: true }).catch(() => {});
+          }
+          if (detached && snapshot) {
+            const warnings = await this.restoreWorkspaceMembership(id, snapshot);
+            for (const warning of warnings) report.warnings.push({ sessionId: id, message: warning });
+          }
+          report.errors.push({
+            sessionId: id,
+            code: error && error.code ? error.code : 'atlas/trash-failed',
+            message: errorMessage(error),
+          });
+        }
+      }
+      return report;
+    });
+    const workspaces = new Map();
+    for (const entry of outcome.state.trash) {
+      if (report.entryIds.includes(entry.id) && entry.workspaceId) {
+        workspaces.set(entry.workspaceId, { id: entry.workspaceId, title: entry.workspaceTitle || '' });
+      }
+    }
+    const audited = await this.safeAudit({
+      action: 'trash.move',
+      outcome: report.errors.length > 0
+        ? (report.completed.length > 0 ? 'partial' : 'failed')
+        : 'success',
+      sessionIds: ids,
+      entryIds: report.entryIds,
+      deleted: report.completed.length,
+      workspaces: [...workspaces.values()],
+      counts: { requested: ids.length, completed: report.completed.length, failed: report.errors.length },
+      errors: report.errors.slice(0, 20),
+    });
+    if (!audited) report.warnings.push({ code: 'atlas/audit-failed', message: 'the deletion audit entry could not be written' });
+    return report;
+  }
+
+  async restoreTrash(input) {
+    const entryIds = normalizeEntryIds(input);
+    const report = { completed: [], restored: [], errors: [], warnings: [], refreshRequired: false };
+    const workspaces = new Map();
+    await this.store.update(async (state) => {
+      for (const entryId of entryIds) {
+        const index = state.trash.findIndex(entry => entry.id === entryId);
+        if (index < 0) {
+          report.errors.push({
+            entryId,
+            code: 'atlas/trash-entry-not-found',
+            message: 'recycle-bin entry does not exist',
+          });
+          continue;
+        }
+        const entry = state.trash[index];
+        try {
+          if (await this.sessionExists(entry.sessionId)) {
+            throw new AtlasHostError(409, 'atlas/session-exists',
+              'a session with that id already exists');
+          }
+          await this.restoreMovedSessionDirs(entry);
+          const warnings = await this.restoreWorkspaceMembership(entry.sessionId, entry);
+          for (const warning of warnings) {
+            report.warnings.push({ entryId, sessionId: entry.sessionId, message: warning });
+          }
+          if (!(await this.rehydrateSessionProjectionCache(entry.sessionId))) {
+            report.warnings.push({
+              entryId,
+              sessionId: entry.sessionId,
+              message: 'the session summary cache could not be rebuilt; the title may be missing until the session is opened',
+            });
+          }
+          state.trash.splice(index, 1);
+          report.completed.push(entryId);
+          report.restored.push(entry.sessionId);
+          if (entry.workspaceId) {
+            workspaces.set(entry.workspaceId, {
+              id: entry.workspaceId,
+              title: entry.workspaceTitle || '',
+            });
+          }
+        } catch (error) {
+          report.errors.push({
+            entryId,
+            sessionId: entry.sessionId,
+            code: error && error.code ? error.code : 'atlas/restore-failed',
+            message: errorMessage(error),
+          });
+        }
+      }
+      return report;
+    });
+    for (const sessionId of report.restored) {
+      if (!(await this.notifySessionAdded(sessionId))) report.refreshRequired = true;
+    }
+    const audited = await this.safeAudit({
+      action: 'trash.restore',
+      outcome: report.errors.length > 0
+        ? (report.completed.length > 0 ? 'partial' : 'failed')
+        : 'success',
+      entryIds,
+      sessionIds: report.restored,
+      completed: report.completed.length,
+      workspaces: [...workspaces.values()],
+      counts: { requested: entryIds.length, completed: report.completed.length, failed: report.errors.length },
+      errors: report.errors.slice(0, 20),
+    });
+    if (!audited) report.warnings.push({ code: 'atlas/audit-failed', message: 'the deletion audit entry could not be written' });
+    return report;
+  }
+
+  async purgeTrash(input) {
+    const entryIds = normalizeEntryIds(input);
+    const report = { completed: [], errors: [] };
+    const workspaces = new Map();
+    const sessionIds = [];
+    await this.store.update(async (state) => {
+      for (const entryId of entryIds) {
+        const entry = state.trash.find(candidate => candidate.id === entryId);
+        if (!entry) {
+          report.errors.push({
+            entryId,
+            code: 'atlas/trash-entry-not-found',
+            message: 'recycle-bin entry does not exist',
+          });
+          continue;
+        }
+        try {
+          await rm(join(atlasTrashDir(this.dshHome), entryId), { recursive: true, force: true });
+          await this.dropProjectionCache(entry.sessionId);
+          state.trash = state.trash.filter(candidate => candidate.id !== entryId);
+          delete state.tags[entry.sessionId];
+          report.completed.push(entryId);
+          sessionIds.push(entry.sessionId);
+          if (entry.workspaceId) {
+            workspaces.set(entry.workspaceId, { id: entry.workspaceId, title: entry.workspaceTitle || '' });
+          }
+        } catch (error) {
+          report.errors.push({
+            entryId,
+            sessionId: entry.sessionId,
+            code: 'atlas/purge-failed',
+            message: errorMessage(error),
+          });
+        }
+      }
+      return report;
+    });
+    const audited = await this.safeAudit({
+      action: 'trash.purge',
+      outcome: report.errors.length > 0
+        ? (report.completed.length > 0 ? 'partial' : 'failed')
+        : 'success',
+      entryIds: report.completed,
+      sessionIds,
+      completed: report.completed.length,
+      workspaces: [...workspaces.values()],
+      counts: { requested: entryIds.length, completed: report.completed.length, failed: report.errors.length },
+      errors: report.errors.slice(0, 20),
+    });
+    if (!audited) report.warnings = [{ code: 'atlas/audit-failed', message: 'the deletion audit entry could not be written' }];
+    return report;
+  }
+
+  async emptyTrash() {
+    const report = { completed: [], errors: [] };
+    const workspaces = new Map();
+    const sessionIds = [];
+    await this.store.update(async (state) => {
+      const remaining = [];
+      for (const entry of state.trash) {
+        try {
+          await rm(join(atlasTrashDir(this.dshHome), entry.id), { recursive: true, force: true });
+          await this.dropProjectionCache(entry.sessionId);
+          delete state.tags[entry.sessionId];
+          report.completed.push(entry.id);
+          sessionIds.push(entry.sessionId);
+          if (entry.workspaceId) {
+            workspaces.set(entry.workspaceId, { id: entry.workspaceId, title: entry.workspaceTitle || '' });
+          }
+        } catch (error) {
+          remaining.push(entry);
+          report.errors.push({
+            entryId: entry.id,
+            sessionId: entry.sessionId,
+            code: 'atlas/purge-failed',
+            message: errorMessage(error),
+          });
+        }
+      }
+      state.trash = remaining;
+      return report;
+    });
+    const audited = await this.safeAudit({
+      action: 'trash.empty',
+      outcome: report.errors.length > 0
+        ? (report.completed.length > 0 ? 'partial' : 'failed')
+        : 'success',
+      entryIds: report.completed,
+      sessionIds,
+      completed: report.completed.length,
+      workspaces: [...workspaces.values()],
+      counts: { requested: report.completed.length + report.errors.length, completed: report.completed.length, failed: report.errors.length },
+      errors: report.errors.slice(0, 20),
+    });
+    if (!audited) report.warnings = [{ code: 'atlas/audit-failed', message: 'the deletion audit entry could not be written' }];
+    return report;
+  }
+
   /**
    * Permanently delete one batch of Sessions.
    * @param {unknown} input - requested session ids.
@@ -1045,6 +2294,16 @@ export class AtlasDeletionEngine {
   async deleteSessions(input) {
     const ids = normalizeSessionIds(input);
     const plans = await this.preflight(ids);
+    const workspaces = new Map();
+    for (const id of ids) {
+      const snapshot = this.workspaceSnapshotFor(id);
+      if (snapshot.workspaceId) {
+        workspaces.set(snapshot.workspaceId, {
+          id: snapshot.workspaceId,
+          title: snapshot.workspaceTitle || '',
+        });
+      }
+    }
     const deleted = [];
     const errors = [];
     for (const plan of plans) {
@@ -1059,7 +2318,21 @@ export class AtlasDeletionEngine {
         });
       }
     }
-    return { kind: 'sessions', requested: ids, deleted, errors };
+    if (deleted.length > 0) await this.removeTagsFor(deleted);
+    const warnings = [];
+    const audited = await this.safeAudit({
+      action: 'delete.sessions',
+      outcome: errors.length > 0
+        ? (deleted.length > 0 ? 'partial' : 'failed')
+        : 'success',
+      sessionIds: ids,
+      deleted: deleted.length,
+      workspaces: [...workspaces.values()],
+      counts: { requested: ids.length, completed: deleted.length, failed: errors.length },
+      errors: errors.slice(0, 20),
+    });
+    if (!audited) warnings.push({ code: 'atlas/audit-failed', message: 'the deletion audit entry could not be written' });
+    return { kind: 'sessions', requested: ids, deleted, errors, warnings };
   }
 
   /**
@@ -1078,16 +2351,47 @@ export class AtlasDeletionEngine {
     if (!entity) {
       throw new AtlasHostError(404, 'atlas/workspace-not-found', 'the workspace does not exist', { workspaceId });
     }
+    const workspaceTitle = typeof entity.title === 'string' ? entity.title.slice(0, 500) : '';
     const deleteSessions = options.deleteSessions !== false;
     if (!deleteSessions) {
       const removed = await this.ctx.workspaceRegistry.delete(workspaceId);
-      return { kind: 'workspace', workspaceId, workspaceDeleted: removed === true, deleted: [], errors: [] };
+      const audited = await this.safeAudit({
+        action: 'workspace.remove',
+        outcome: removed === true ? 'success' : 'failed',
+        workspaceId,
+        workspaceTitle,
+        workspaces: [{ id: workspaceId, title: workspaceTitle }],
+        counts: { requested: 1, completed: removed === true ? 1 : 0, failed: removed === true ? 0 : 1 },
+      });
+      return {
+        kind: 'workspace',
+        workspaceId,
+        workspaceDeleted: removed === true,
+        deleted: [],
+        errors: [],
+        warnings: audited ? [] : [{ code: 'atlas/audit-failed', message: 'the deletion audit entry could not be written' }],
+      };
     }
     const sessionIds = this.workspaceSessionIds(entity).filter(value => typeof value === 'string');
     let report = { deleted: [], errors: [] };
     if (sessionIds.length > 0) {
       report = await this.deleteSessions(sessionIds);
       if (report.errors.length > 0) {
+        await this.safeAudit({
+          action: 'delete.workspace',
+          outcome: report.deleted.length > 0 ? 'partial' : 'failed',
+          workspaceId,
+          workspaceTitle,
+          sessionIds,
+          deleted: report.deleted.length,
+          workspaces: [{ id: workspaceId, title: workspaceTitle }],
+          counts: {
+            requested: sessionIds.length,
+            completed: report.deleted.length,
+            failed: report.errors.length,
+          },
+          errors: report.errors.slice(0, 20),
+        });
         throw new AtlasHostError(
           500,
           'atlas/delete-failed',
@@ -1100,6 +2404,21 @@ export class AtlasDeletionEngine {
     try {
       workspaceDeleted = (await this.ctx.workspaceRegistry.delete(workspaceId)) === true;
     } catch (error) {
+      await this.safeAudit({
+        action: 'delete.workspace',
+        outcome: 'partial',
+        workspaceId,
+        workspaceTitle,
+        sessionIds,
+        deleted: report.deleted.length,
+        workspaces: [{ id: workspaceId, title: workspaceTitle }],
+        counts: {
+          requested: sessionIds.length,
+          completed: report.deleted.length,
+          failed: Math.max(0, sessionIds.length - report.deleted.length),
+        },
+        errors: [{ sessionId: null, message: errorMessage(error) }],
+      });
       throw new AtlasHostError(
         500,
         'atlas/delete-failed',
@@ -1113,6 +2432,21 @@ export class AtlasDeletionEngine {
       );
     }
     if (!workspaceDeleted) {
+      await this.safeAudit({
+        action: 'delete.workspace',
+        outcome: 'failed',
+        workspaceId,
+        workspaceTitle,
+        sessionIds,
+        deleted: report.deleted.length,
+        workspaces: [{ id: workspaceId, title: workspaceTitle }],
+        counts: {
+          requested: sessionIds.length,
+          completed: report.deleted.length,
+          failed: Math.max(0, sessionIds.length - report.deleted.length),
+        },
+        errors: [{ sessionId: null, message: 'workspace disappeared before deletion completed' }],
+      });
       throw new AtlasHostError(
         404,
         'atlas/workspace-not-found',
@@ -1120,12 +2454,26 @@ export class AtlasDeletionEngine {
         { workspaceId, deleted: report.deleted },
       );
     }
+    const audited = await this.safeAudit({
+      action: 'delete.workspace',
+      outcome: 'success',
+      workspaceId,
+      workspaceTitle,
+      sessionIds,
+      deleted: report.deleted.length,
+      workspaces: [{ id: workspaceId, title: workspaceTitle }],
+      counts: { requested: sessionIds.length, completed: report.deleted.length, failed: 0 },
+    });
     return {
       kind: 'workspace',
       workspaceId,
       workspaceDeleted: true,
       deleted: report.deleted,
       errors: [],
+      warnings: [
+        ...(report.warnings || []),
+        ...(audited ? [] : [{ code: 'atlas/audit-failed', message: 'the deletion audit entry could not be written' }]),
+      ],
     };
   }
 }
@@ -1157,6 +2505,20 @@ function serializeError(error) {
   return undefined;
 }
 
+async function readAtlasJsonRequest(request) {
+  if (request.headers.get(REQUEST_HEADER) !== REQUEST_HEADER_VALUE) {
+    throw new AtlasHostError(403, 'atlas/forbidden', 'missing Atlas request header');
+  }
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    throw invalidRequest('request body must be valid JSON');
+  }
+  if (!plainObject(body)) throw invalidRequest('request body must be an object');
+  return body;
+}
+
 /**
  * Create the authenticated connection-fetch route handler.
  * @param {any} ctx - Host context.
@@ -1166,18 +2528,7 @@ function serializeError(error) {
 function createRouteHandler(ctx, engine) {
   return async function handleDeleteRequest(request) {
     try {
-      if (request.headers.get(REQUEST_HEADER) !== REQUEST_HEADER_VALUE) {
-        throw new AtlasHostError(403, 'atlas/forbidden', 'missing plugin request header');
-      }
-      let body;
-      try {
-        body = await request.json();
-      } catch {
-        throw new AtlasHostError(400, 'atlas/invalid-request', 'request body must be valid JSON');
-      }
-      if (!body || typeof body !== 'object' || Array.isArray(body)) {
-        throw new AtlasHostError(400, 'atlas/invalid-request', 'request body must be an object');
-      }
+      const body = await readAtlasJsonRequest(request);
       if (body.kind === 'sessions') {
         const value = await engine.deleteSessions(body.sessionIds);
         return jsonResponse(200, { ok: true, value });
@@ -1259,18 +2610,7 @@ async function readSessionUsage(ctx, sessionIds) {
 function createUsageRouteHandler(ctx) {
   return async function handleUsageRequest(request) {
     try {
-      if (request.headers.get(REQUEST_HEADER) !== REQUEST_HEADER_VALUE) {
-        throw new AtlasHostError(403, 'atlas/forbidden', 'missing Atlas request header');
-      }
-      let body;
-      try {
-        body = await request.json();
-      } catch {
-        throw new AtlasHostError(400, 'atlas/invalid-request', 'request body must be valid JSON');
-      }
-      if (!body || typeof body !== 'object' || Array.isArray(body)) {
-        throw new AtlasHostError(400, 'atlas/invalid-request', 'request body must be an object');
-      }
+      const body = await readAtlasJsonRequest(request);
       if (!Array.isArray(body.sessionIds)) {
         throw new AtlasHostError(400, 'atlas/invalid-request', 'sessionIds must be an array');
       }
@@ -1299,13 +2639,317 @@ function createUsageRouteHandler(ctx) {
   };
 }
 
+function normalizeExportRequest(body) {
+  if (body.format !== 'markdown' && body.format !== 'json') {
+    throw invalidRequest('export format must be markdown or json');
+  }
+  const sessionIds = normalizeSessionIds(body.sessionIds);
+  if (sessionIds.length > MAX_EXPORT_SESSIONS) {
+    throw new AtlasHostError(400, 'atlas/too-many-exports',
+      `at most ${MAX_EXPORT_SESSIONS} sessions can be exported at once`);
+  }
+  return { format: body.format, sessionIds };
+}
+
+function contentText(content) {
+  if (typeof content === 'string') return content;
+  if (!Array.isArray(content)) return '';
+  return content.map((block) => {
+    if (typeof block === 'string') return block;
+    if (!plainObject(block)) return '';
+    if (block.type === 'text' && typeof block.text === 'string') return block.text;
+    if (block.type === 'image') return '[image]';
+    if (block.type === 'file') {
+      const name = block.name || (block.attachment && block.attachment.name);
+      return name ? `[file: ${name}]` : '[file]';
+    }
+    if (block.type === 'tool-call') return `[tool call: ${block.name || block.tool || 'tool'}]`;
+    return '';
+  }).filter(Boolean).join('\n');
+}
+
+function exportWorkspaceLabel(ctx, sessionId) {
+  const registry = ctx.get('workspaceRegistry');
+  if (!registry) return '';
+  let entities = [];
+  try {
+    if (registry.entities && typeof registry.entities.values === 'function') {
+      entities = [...registry.entities.values()];
+    } else if (typeof registry.list === 'function') {
+      entities = registry.list();
+    }
+  } catch {
+    return '';
+  }
+  for (const entity of entities || []) {
+    let ids = [];
+    try {
+      if (entity && entity.record && Array.isArray(entity.record.sessionIds)) {
+        ids = entity.record.sessionIds;
+      } else if (entity && entity.sessionIds && typeof entity.sessionIds[Symbol.iterator] === 'function') {
+        ids = [...entity.sessionIds];
+      }
+    } catch {
+      ids = [];
+    }
+    if (ids.includes(sessionId)) {
+      return typeof entity.title === 'string' && entity.title
+        ? entity.title
+        : (typeof entity.path === 'string' ? entity.path : '');
+    }
+  }
+  return '';
+}
+
+function eventMessage(event) {
+  if (!plainObject(event) || !plainObject(event.data)) return null;
+  if (event.type === 'user/message') {
+    return plainObject(event.data.message) ? event.data.message : event.data;
+  }
+  if (event.type === 'assistant/message' || event.type === 'tool/result') {
+    return plainObject(event.data.message) ? event.data.message : null;
+  }
+  return null;
+}
+
+function markdownForSession(title, sessionId, events, exportedAt, workspace) {
+  const singleLine = String(title || sessionId).replace(/\s+/g, ' ').trim() || sessionId;
+  const lines = [
+    `# ${singleLine}`,
+    '',
+    `- Session ID: \`${sessionId}\``,
+    `- Workspace: ${workspace || 'Unfiled'}`,
+    `- Exported: ${exportedAt}`,
+    '',
+  ];
+  let blocks = 0;
+  for (const event of events || []) {
+    const message = eventMessage(event);
+    if (!message) continue;
+    const text = contentText(message.content);
+    if (!text.trim()) continue;
+    const label = event.type === 'user/message'
+      ? 'User'
+      : event.type === 'assistant/message'
+        ? 'Assistant'
+        : 'Tool result';
+    lines.push(`## ${label}`, '', text.trim(), '');
+    blocks += 1;
+  }
+  if (blocks === 0) {
+    lines.push('_No user, assistant, or tool-result text was available in the current surface._', '');
+  }
+  return lines.join('\n');
+}
+
+async function sessionTitleForExport(sessionQuery, sessionId) {
+  try {
+    if (typeof sessionQuery.readTitle === 'function') {
+      const snapshot = await sessionQuery.readTitle(sessionId);
+      if (snapshot && typeof snapshot.title === 'string' && snapshot.title.trim()) {
+        return snapshot.title.trim();
+      }
+    }
+  } catch {
+    // The session id is still a stable export title.
+  }
+  return sessionId;
+}
+
+async function exportSessions(ctx, body) {
+  const { format, sessionIds } = normalizeExportRequest(body);
+  const sessionQuery = typeof ctx.get === 'function' ? ctx.get('sessionQuery') : ctx.sessionQuery;
+  if (!sessionQuery || typeof sessionQuery.readSession !== 'function') {
+    throw new AtlasHostError(501, 'atlas/export-unavailable', 'session history is unavailable for export');
+  }
+  const exportedAt = new Date().toISOString();
+  const stamp = exportedAt.replace(/[:.]/g, '-');
+  if (format === 'json') {
+    const sessions = [];
+    for (const sessionId of sessionIds) {
+      let snapshot;
+      try {
+        snapshot = await sessionQuery.readSession(sessionId);
+      } catch (error) {
+        throw new AtlasHostError(404, 'atlas/session-not-found',
+          `session "${sessionId}" could not be read for export: ${errorMessage(error)}`);
+      }
+      sessions.push({
+        title: await sessionTitleForExport(sessionQuery, sessionId),
+        workspace: exportWorkspaceLabel(ctx, sessionId),
+        ...snapshot,
+      });
+    }
+    const content = `${JSON.stringify(
+      sessions.length === 1 ? { exportedAt, ...sessions[0] } : { exportedAt, sessions },
+      null,
+      2,
+    )}\n`;
+    return {
+      filename: sessionIds.length === 1
+        ? `atlas-${sessionIds[0]}-${stamp}.json`
+        : `atlas-export-${stamp}.json`,
+      mime: 'application/json;charset=utf-8',
+      content,
+    };
+  }
+  const parts = [];
+  for (const sessionId of sessionIds) {
+    let events = null;
+    try {
+      if (typeof sessionQuery.readSurface === 'function') {
+        const surface = await sessionQuery.readSurface(sessionId);
+        if (surface && Array.isArray(surface.events)) events = surface.events;
+      }
+    } catch {
+      events = null;
+    }
+    if (!events) {
+      let snapshot;
+      try {
+        snapshot = await sessionQuery.readSession(sessionId);
+      } catch (error) {
+        throw new AtlasHostError(404, 'atlas/session-not-found',
+          `session "${sessionId}" could not be read for export: ${errorMessage(error)}`);
+      }
+      events = (snapshot.events || []).filter(event => event
+        && (event.type === 'user/message' || event.type === 'assistant/message'
+          || event.type === 'tool/result'));
+    }
+    const title = await sessionTitleForExport(sessionQuery, sessionId);
+    const workspace = exportWorkspaceLabel(ctx, sessionId);
+    parts.push(markdownForSession(title, sessionId, events, exportedAt, workspace));
+  }
+  return {
+    filename: sessionIds.length === 1
+      ? `atlas-${sessionIds[0]}-${stamp}.md`
+      : `atlas-export-${stamp}.md`,
+    mime: 'text/markdown;charset=utf-8',
+    content: `${parts.join('\n\n---\n\n')}\n`,
+  };
+}
+
+/**
+ * Create the authenticated route that reads and writes the panel's price
+ * overrides. Reads fall back to the built-in prices when the saved file is
+ * missing or malformed; writes validate before replacing the file.
+ * @param {any} ctx - Host context.
+ * @returns {(request: Request) => Promise<Response>} route handler.
+ */
+function createPricingRouteHandler(ctx) {
+  return async function handlePricingRequest(request) {
+    try {
+      const body = await readAtlasJsonRequest(request);
+      const home = resolveDshHome();
+      if (body.action === 'read') {
+        let config = null;
+        try {
+          config = await readPricingConfig(home);
+        } catch (error) {
+          ctx.logger?.warn?.('session-atlas: ignored unreadable price settings: %s', errorMessage(error));
+        }
+        return jsonResponse(200, { ok: true, value: { config } });
+      }
+      if (body.action === 'write') {
+        const config = await writePricingConfig(home, body.config);
+        return jsonResponse(200, { ok: true, value: { config } });
+      }
+      throw new AtlasHostError(400, 'atlas/invalid-request', 'unknown price settings action');
+    } catch (error) {
+      const serialized = serializeError(error);
+      if (serialized) return jsonResponse(serialized.statusCode, serialized.body);
+      ctx.logger?.warn?.('session-atlas: price settings request failed: %s',
+        error instanceof Error ? (error.stack ?? error.message) : String(error));
+      return jsonResponse(500, {
+        ok: false,
+        error: { code: 'atlas/internal', message: 'unexpected host failure while saving price settings' },
+      });
+    }
+  };
+}
+
+/**
+ * Create the authenticated route for tags, saved views, recycle-bin
+ * operations, deletion audit reads, and read-only session export.
+ */
+function createDataRouteHandler(ctx, engine, store) {
+  return async function handleDataRequest(request) {
+    try {
+      const body = await readAtlasJsonRequest(request);
+      if (typeof body.action !== 'string') {
+        throw invalidRequest('request body must be an object with an action');
+      }
+      switch (body.action) {
+        case 'state': {
+          return jsonResponse(200, { ok: true, value: { state: await store.publicState() } });
+        }
+        case 'tags.update': {
+          const updates = normalizeTagUpdates(body.updates);
+          const outcome = await store.update((state) => {
+            applyTagUpdates(state, updates);
+          });
+          return jsonResponse(200, { ok: true, value: { state: publicAtlasState(outcome.state) } });
+        }
+        case 'views.save': {
+          const outcome = await store.update((state) => saveViewInState(state, body.view));
+          return jsonResponse(200, { ok: true, value: { state: publicAtlasState(outcome.state) } });
+        }
+        case 'views.delete': {
+          const outcome = await store.update((state) => deleteViewInState(state, body.id));
+          return jsonResponse(200, { ok: true, value: { state: publicAtlasState(outcome.state) } });
+        }
+        case 'trash.move': {
+          const report = await engine.trashSessions(body.sessionIds);
+          return jsonResponse(200, { ok: true, value: { state: await store.publicState(), report } });
+        }
+        case 'trash.restore': {
+          const report = await engine.restoreTrash(body.entryIds);
+          return jsonResponse(200, { ok: true, value: { state: await store.publicState(), report } });
+        }
+        case 'trash.purge': {
+          const report = await engine.purgeTrash(body.entryIds);
+          return jsonResponse(200, { ok: true, value: { state: await store.publicState(), report } });
+        }
+        case 'trash.empty': {
+          const report = await engine.emptyTrash();
+          return jsonResponse(200, { ok: true, value: { state: await store.publicState(), report } });
+        }
+        case 'audit.list': {
+          const limit = body.limit === undefined ? DEFAULT_AUDIT_LIMIT : body.limit;
+          if (!Number.isInteger(limit) || limit < 1 || limit > MAX_AUDIT_LIMIT) {
+            throw invalidRequest(`limit must be an integer between 1 and ${MAX_AUDIT_LIMIT}`);
+          }
+          const audit = await store.listAudit(limit);
+          return jsonResponse(200, { ok: true, value: audit });
+        }
+        case 'export': {
+          const file = await exportSessions(ctx, body);
+          return jsonResponse(200, { ok: true, value: { file } });
+        }
+        default:
+          throw invalidRequest('unknown data action');
+      }
+    } catch (error) {
+      const serialized = serializeError(error);
+      if (serialized) return jsonResponse(serialized.statusCode, serialized.body);
+      ctx.logger?.warn?.('session-atlas: data request failed: %s',
+        error instanceof Error ? (error.stack ?? error.message) : String(error));
+      return jsonResponse(500, {
+        ok: false,
+        error: { code: 'atlas/internal', message: 'unexpected host failure while handling panel data' },
+      });
+    }
+  };
+}
+
 /**
  * Mount the Host half: a Host service for programmatic callers and one
- * authenticated connection-fetch route for the Atlas page.
+ * authenticated connection-fetch route family for the Atlas page.
  * @param {any} ctx - this plugin's Host context.
  */
 export function apply(ctx) {
-  const engine = new AtlasDeletionEngine(ctx);
+  const store = new AtlasDataStore(resolveDshHome());
+  const engine = new AtlasDeletionEngine(ctx, store);
   try {
     ctx.effect(
       () => ctx.provide(HOST_SERVICE_NAME, {
@@ -1339,6 +2983,24 @@ export function apply(ctx) {
     }),
     'session-atlas: usage route',
   );
+  ctx.effect(
+    () => connection.fetch.register({
+      path: PRICING_ROUTE_PATH,
+      methods: ['POST'],
+      requestBody: 'buffered',
+      fetch: createPricingRouteHandler(ctx),
+    }),
+    'session-atlas: price settings route',
+  );
+  ctx.effect(
+    () => connection.fetch.register({
+      path: DATA_ROUTE_PATH,
+      methods: ['POST'],
+      requestBody: 'buffered',
+      fetch: createDataRouteHandler(ctx, engine, store),
+    }),
+    'session-atlas: workspace data route',
+  );
   installAtlasUsageProjection(ctx);
-  ctx.logger?.info?.('session-atlas: deletion host ready at %s', ROUTE_PATH);
+  ctx.logger?.info?.('session-atlas: deletion, usage, pricing, and workspace data host ready');
 }
