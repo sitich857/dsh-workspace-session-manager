@@ -35,24 +35,36 @@ const client = loaded.factory(name => {
 });
 const {
   MESSAGES,
+  NoteEditor,
+  PendingCenterDialog,
   addTagToList,
   advancedToViewState,
+  appendQuickOperator,
   buildPriceConfigFromDraft,
   buildUsagePricing,
+  cleanNoteText,
   cleanTagList,
   clientStateFromHost,
   countAdvancedFilters,
   createDefaultPriceConfig,
   deriveUsageView,
+  formatSearchFilter,
   formatCompactTokens,
   formatUsageCost,
+  isPendingRow,
   isDefaultPriceConfig,
   matchesAdvancedFilters,
+  matchesFilter,
   normalizeClientAdvanced,
   normalizeClientPriceConfig,
   normalizeClientViewState,
+  parseQuickSearch,
+  pendingCenterGroups,
   priceDraftFromConfig,
+  pushRecentSearch,
+  relativeDateBounds,
   removeTagFromList,
+  rowMatchesParsedQuery,
   rowsToCsv,
   sortSessionRows,
   summarizeScopeUsage,
@@ -230,15 +242,229 @@ test('saved view snapshots are canonical across string and numeric bounds', () =
   assert.equal(invalid.sort, 'recent');
 });
 
+test('notes sanitize and pending center groups attention and follow-up rows', () => {
+  assert.equal(typeof NoteEditor, 'function');
+  assert.equal(typeof PendingCenterDialog, 'function');
+  assert.equal(cleanNoteText('  line 1\r\nline 2  '), 'line 1\nline 2');
+  assert.equal(cleanNoteText('   '), '');
+  assert.equal(cleanNoteText('a'.repeat(2001)), null);
+  assert.equal(cleanNoteText('bad\u0000note'), null);
+  assert.equal(cleanNoteText(42), null);
+
+  const row = (id, fields) => ({
+    id,
+    title: id,
+    archived: false,
+    pending: false,
+    failed: false,
+    unread: false,
+    markedPending: false,
+    pendingMarkedAt: 0,
+    note: null,
+    s: { updatedAt: 100 },
+    ...fields,
+  });
+  const rows = [
+    row('archived-manual', { archived: true, markedPending: true, pendingMarkedAt: 9000 }),
+    row('waiting', { pending: true, s: { updatedAt: 200 } }),
+    row('failed', { failed: true, s: { updatedAt: 300 } }),
+    row('unread', { unread: true, s: { updatedAt: 400 } }),
+    row('manual-new', {
+      markedPending: true,
+      pendingMarkedAt: 1000,
+      note: { text: 'next step', updatedAt: 500 },
+      s: { updatedAt: 100 },
+    }),
+    row('manual-old', { markedPending: true, pendingMarkedAt: 500, s: { updatedAt: 500 } }),
+    row('manual-waiting', {
+      markedPending: true,
+      pendingMarkedAt: 1500,
+      pending: true,
+      s: { updatedAt: 600 },
+    }),
+    row('idle', {}),
+  ];
+  const groups = pendingCenterGroups(rows);
+  assert.deepEqual(groups.followUps.map(item => item.id), [
+    'manual-waiting', 'manual-new', 'manual-old',
+  ]);
+  assert.deepEqual(groups.attention.map(item => item.id), ['waiting', 'failed', 'unread']);
+  assert.equal(isPendingRow(rows[0]), false);
+  assert.equal(isPendingRow(rows[1]), true);
+  assert.equal(isPendingRow(rows[4]), true);
+  assert.equal(isPendingRow(rows[7]), false);
+  assert.equal(matchesFilter(rows[1], 'pending'), true);
+  assert.equal(matchesFilter(rows[4], 'pending'), true);
+  assert.equal(matchesFilter(rows[0], 'pending'), false);
+});
+
+test('quick search parses operators and matches titles, tags, notes, and flags', () => {
+  const parsed = parseQuickSearch('deploy tag:"high cost" note:"next step" is:noted');
+  assert.deepEqual(parsed.free, ['deploy']);
+  assert.deepEqual(parsed.tags, ['high cost']);
+  assert.deepEqual(parsed.notes, ['next step']);
+  assert.deepEqual(parsed.flags, ['noted']);
+  assert.equal(parsed.serverQuery, 'deploy');
+  assert.equal(parsed.active, true);
+  assert.equal(parseQuickSearch('   ').active, false);
+
+  const workspaceById = new Map([
+    ['ws-1', { title: 'Project', path: '/tmp/project' }],
+  ]);
+  const base = {
+    id: 'session-a',
+    title: 'Deploy release',
+    s: { title: 'Deploy release', cwd: '/tmp/work', updatedAt: 100 },
+    preset: 'default',
+    workspaceId: 'ws-1',
+    tags: ['High Cost'],
+    note: { text: 'Next step: verify the release', updatedAt: 100 },
+    markedPending: true,
+    archived: false,
+    pending: false,
+    failed: false,
+    unread: false,
+    pinned: false,
+    running: false,
+  };
+  assert.equal(rowMatchesParsedQuery(base, parsed, workspaceById), true);
+  assert.equal(rowMatchesParsedQuery(base, parsed, new Map()), true);
+  assert.equal(rowMatchesParsedQuery({ ...base, tags: [] }, parsed, workspaceById), false);
+  assert.equal(rowMatchesParsedQuery({ ...base, note: null }, parsed, workspaceById), false);
+  assert.equal(rowMatchesParsedQuery({
+    ...base,
+    title: 'Other',
+    s: { ...base.s, title: 'Other' },
+  }, parsed, workspaceById), false);
+  assert.equal(rowMatchesParsedQuery(base, parseQuickSearch('project'), new Map()), false);
+  assert.equal(rowMatchesParsedQuery(base, parseQuickSearch('project'), workspaceById), true);
+  assert.equal(rowMatchesParsedQuery(base, parseQuickSearch('is:pending'), workspaceById), true);
+  assert.equal(rowMatchesParsedQuery({ ...base, markedPending: false, pending: true }, parseQuickSearch('is:pending'), workspaceById), true);
+  assert.equal(rowMatchesParsedQuery({ ...base, markedPending: false }, parseQuickSearch('is:pending'), workspaceById), false);
+  assert.equal(rowMatchesParsedQuery({ ...base, archived: true, pinned: true }, parseQuickSearch('is:pinned'), workspaceById), false);
+  assert.equal(rowMatchesParsedQuery({ ...base, archived: true, pinned: true }, parseQuickSearch('is:archived'), workspaceById), true);
+  assert.equal(rowMatchesParsedQuery(base, parseQuickSearch('unknown:value is:bogus'), workspaceById), false);
+  assert.deepEqual(parseQuickSearch('unknown:value is:bogus').free, ['unknown:value', 'is:bogus']);
+  assert.equal(parseQuickSearch('"hello world"').serverQuery, 'hello world');
+
+  assert.equal(formatSearchFilter('tag', 'high cost'), 'tag:"high cost"');
+  assert.equal(formatSearchFilter('note', 'say "hi"'), 'note:"say \\"hi\\""');
+  assert.equal(formatSearchFilter('tag', 'a\\b'), 'tag:"a\\\\b"');
+  const roundTrip = parseQuickSearch(formatSearchFilter('tag', 'say "hi"'));
+  assert.deepEqual(roundTrip.tags, ['say "hi"']);
+  assert.deepEqual(parseQuickSearch(formatSearchFilter('tag', 'a\\b')).tags, ['a\\b']);
+  assert.equal(appendQuickOperator('', 'is:pending'), 'is:pending');
+  assert.equal(appendQuickOperator('tag:workshop', 'tag:work'), 'tag:workshop tag:work');
+  assert.equal(appendQuickOperator('tag:workshop tag:work', 'tag:work'), 'tag:workshop tag:work');
+  assert.equal(appendQuickOperator('is:pending deploy', 'is:pending'), 'is:pending deploy');
+  assert.equal(appendQuickOperator('tag:"high cost"', 'tag:"high cost"'), 'tag:"high cost"');
+  assert.equal(appendQuickOperator('deploy', 'is:noted'), 'deploy is:noted');
+  assert.equal(appendQuickOperator('deploy', ''), 'deploy');
+});
+
+test('relative date presets use local calendar bounds and filtered usage totals', () => {
+  const local = (year, month, day, hour = 0) => new Date(year, month - 1, day, hour).getTime();
+  const now = local(2026, 12, 15, 12);
+  assert.deepEqual(relativeDateBounds('today', now), {
+    from: local(2026, 12, 15),
+    to: local(2026, 12, 16) - 1,
+  });
+  assert.deepEqual(relativeDateBounds('yesterday', now), {
+    from: local(2026, 12, 14),
+    to: local(2026, 12, 15) - 1,
+  });
+  assert.equal(relativeDateBounds('7d', now).from, local(2026, 12, 9));
+  assert.equal(relativeDateBounds('30d', now).from, local(2026, 11, 16));
+  assert.equal(relativeDateBounds('90d', now).from, local(2026, 9, 17));
+  assert.equal(relativeDateBounds('', now), null);
+
+  const usage = (costCnyNanos) => ({
+    hasUsage: true,
+    hasProjection: true,
+    totalTokens: 100,
+    pricedTokens: 100,
+    unpricedTokens: 0,
+    costCnyNanos,
+    costUsdNanos: costCnyNanos,
+  });
+  const rows = [
+    { id: 'today', s: { updatedAt: local(2026, 12, 15, 9) }, usage: usage(3_000_000_000) },
+    { id: 'yesterday', s: { updatedAt: local(2026, 12, 14, 23) }, usage: usage(2_000_000_000) },
+    { id: 'week', s: { updatedAt: local(2026, 12, 10, 8) }, usage: usage(1_000_000_000) },
+    { id: 'older', s: { updatedAt: local(2026, 10, 1, 8) }, usage: usage(9_000_000_000) },
+    { id: 'future', s: { updatedAt: local(2026, 12, 20, 8) }, usage: usage(7_000_000_000) },
+  ];
+  const today = normalizeClientAdvanced({ datePreset: 'today', from: '2020-01-01' });
+  assert.equal(today.datePreset, 'today');
+  assert.equal(today.from, '');
+  assert.equal(countAdvancedFilters(today), 1);
+  const todayRows = rows.filter(row => matchesAdvancedFilters(row, today, now));
+  assert.deepEqual(todayRows.map(row => row.id), ['today']);
+  assert.equal(summarizeScopeUsage(todayRows, 'zh-CN').costNanos, 3_000_000_000);
+
+  const last7 = normalizeClientAdvanced({ datePreset: '7d' });
+  const weekRows = rows.filter(row => matchesAdvancedFilters(row, last7, now));
+  assert.deepEqual(weekRows.map(row => row.id), ['today', 'yesterday', 'week']);
+  assert.equal(summarizeScopeUsage(weekRows, 'zh-CN').costNanos, 6_000_000_000);
+  assert.equal(advancedToViewState(last7).datePreset, '7d');
+  assert.equal(advancedToViewState(today).from, '');
+  const state = clientStateFromHost({
+    views: [{
+      id: 'view-12345678',
+      name: 'Recent pending',
+      state: { filter: 'pending', advanced: { datePreset: '30d' } },
+    }],
+  });
+  assert.equal(state.views[0].state.filter, 'pending');
+  assert.equal(state.views[0].state.advanced.datePreset, '30d');
+  const canonical = advancedToViewState(state.views[0].state.advanced);
+  assert.equal(canonical.datePreset, '30d');
+  assert.equal(
+    viewStateKey(state.views[0].state),
+    viewStateKey({ ...state.views[0].state, advanced: canonical }),
+  );
+  assert.equal(normalizeClientAdvanced({ datePreset: 'tomorrow' }).datePreset, '');
+});
+
+test('recent searches trim, deduplicate case-insensitively, and cap history', () => {
+  let list = [];
+  list = pushRecentSearch(list, '  deploy  ');
+  list = pushRecentSearch(list, '   ');
+  assert.deepEqual(list, ['deploy']);
+  list = pushRecentSearch(list, 'Deploy');
+  assert.deepEqual(list, ['Deploy']);
+  for (let index = 0; index < 8; index += 1) {
+    list = pushRecentSearch(list, `query-${index}`);
+  }
+  assert.equal(list.length, 6);
+  assert.equal(list[0], 'query-7');
+  assert.equal(list[5], 'query-2');
+  assert.deepEqual(pushRecentSearch(list, 'deploy', 2), ['deploy', 'query-7']);
+});
+
 test('host state sanitization and CSV export preserve tags and pricing data', () => {
   const state = clientStateFromHost({
     tags: { 'session-a': ['重点', '重点', '待跟进'] },
     views: [{ id: 'view-12345678', name: 'High cost', state: { sort: 'cost' } }],
     trash: [{ id: 'entry-12345678', sessionId: 'session-a' }],
+    notes: {
+      'session-a': { text: '  follow up  ', updatedAt: 1500 },
+      'session-bad': { text: '   ', updatedAt: 100 },
+      'session-c': { text: 'valid', updatedAt: -1 },
+      'session-d': { text: 'valid', updatedAt: '1500' },
+    },
+    pending: {
+      'session-a': { markedAt: 1200 },
+      'session-bad': { markedAt: -5 },
+      'session-c': { markedAt: '1200' },
+      'session-d': null,
+    },
   });
   assert.deepEqual(state.tags['session-a'], ['重点', '待跟进']);
   assert.equal(state.views[0].state.sort, 'cost');
   assert.equal(state.trash.length, 1);
+  assert.deepEqual(state.notes, { 'session-a': { text: 'follow up', updatedAt: 1500 } });
+  assert.deepEqual(state.pending, { 'session-a': { markedAt: 1200 } });
 
   const row = {
     id: 'session-a',
@@ -314,7 +540,7 @@ test('client data handlers route every action through the authenticated data end
         return {
           ok: true,
           value: {
-            state: { tags: {}, views: [], trash: [] },
+            state: { tags: {}, views: [], trash: [], notes: {}, pending: {} },
             report: { completed: [], errors: [] },
             entries: [],
             total: 0,
@@ -327,6 +553,8 @@ test('client data handlers route every action through the authenticated data end
   try {
     await handlers.loadData();
     await handlers.updateTags([{ sessionId: 'session-a', tags: ['重点'] }]);
+    await handlers.updateNote('session-a', '下一步：补测试');
+    await handlers.updatePending([{ sessionId: 'session-a', pending: true }]);
     await handlers.saveView({ name: 'View', state: {} });
     await handlers.deleteView('view-12345678');
     await handlers.moveToTrash(['session-a']);
@@ -338,9 +566,10 @@ test('client data handlers route every action through the authenticated data end
   } finally {
     globalThis.fetch = originalFetch;
   }
-  assert.equal(calls.length, 10);
+  assert.equal(calls.length, 12);
   assert.deepEqual(calls.map(call => call.body.action), [
-    'state', 'tags.update', 'views.save', 'views.delete', 'trash.move',
+    'state', 'tags.update', 'notes.update', 'pending.update', 'views.save',
+    'views.delete', 'trash.move',
     'trash.restore', 'trash.purge', 'trash.empty', 'audit.list', 'export',
   ]);
   for (const call of calls) {
@@ -349,8 +578,17 @@ test('client data handlers route every action through the authenticated data end
     assert.equal(call.init.credentials, 'same-origin');
   }
   assert.deepEqual(calls[1].body.updates, [{ sessionId: 'session-a', tags: ['重点'] }]);
-  assert.deepEqual(calls[8].body, { action: 'audit.list', limit: 50 });
-  assert.deepEqual(calls[9].body, {
+  assert.deepEqual(calls[2].body, {
+    action: 'notes.update',
+    sessionId: 'session-a',
+    text: '下一步：补测试',
+  });
+  assert.deepEqual(calls[3].body, {
+    action: 'pending.update',
+    updates: [{ sessionId: 'session-a', pending: true }],
+  });
+  assert.deepEqual(calls[10].body, { action: 'audit.list', limit: 50 });
+  assert.deepEqual(calls[11].body, {
     action: 'export',
     format: 'json',
     sessionIds: ['session-a'],

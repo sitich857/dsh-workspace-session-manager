@@ -1,8 +1,8 @@
 {
   "name": "@local/dsh-atlas",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
-  "description": "Workspace & Session Manager: a workspace and session command center for DeepSeek Harness with tags, saved views, advanced filters, a recoverable recycle bin, export, deletion audit, scope usage totals, and editable model prices.",
+  "description": "Workspace & Session Manager: a workspace and session command center for DeepSeek Harness with a pending center, session notes, quick search, relative date filters, filtered cost summaries, tags, saved views, advanced filters, a recoverable recycle bin, export, deletion audit, and editable model prices.",
   "license": "MIT",
   "keywords": [
     "deepseek",

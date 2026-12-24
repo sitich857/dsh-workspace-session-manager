@@ -5,6 +5,8 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import {
   apply,
+  applyNoteUpdate,
+  applyPendingUpdates,
   applyTagUpdates,
   AtlasDataStore,
   AtlasDeletionEngine,
@@ -21,6 +23,8 @@ import {
   isSafeSessionId,
   isSafeWorkspaceId,
   normalizeAtlasState,
+  normalizeNoteUpdate,
+  normalizePendingUpdates,
   normalizeSavedViewState,
   normalizePriceConfig,
   normalizeSessionIds,
@@ -44,7 +48,7 @@ test('session ids accept the documented alphabet and reject path-like input', ()
   for (const id of ['a', 'sess_01-abc.def', 'A'.repeat(128)]) {
     assert.equal(isSafeSessionId(id), true, id);
   }
-  for (const id of ['', '.', '..', '.hidden', '-dash', 'a/b', 'a\\b', 'a..b', 'a b', 'a'.repeat(129), null, undefined, 42]) {
+  for (const id of ['', '.', '..', '.hidden', '-dash', 'a/b', 'a\\b', 'a..b', 'a b', 'a'.repeat(129), '__proto__', 'constructor', 'prototype', null, undefined, 42]) {
     assert.equal(isSafeSessionId(id), false, String(id));
   }
 });
@@ -53,7 +57,7 @@ test('workspace ids reject path traversal', () => {
   for (const id of ['workspace', 'ws_1.x-y']) {
     assert.equal(isSafeWorkspaceId(id), true, id);
   }
-  for (const id of ['', '.', '..', '.hidden', '-dash', 'a/b', 'a..b', 'a b', null]) {
+  for (const id of ['', '.', '..', '.hidden', '-dash', 'a/b', 'a..b', 'a b', '__proto__', 'constructor', 'prototype', null]) {
     assert.equal(isSafeWorkspaceId(id), false, String(id));
   }
 });
@@ -426,6 +430,99 @@ test('atlas tags and saved views validate, persist, and fail closed on corruptio
   );
 });
 
+test('session notes, pending marks, and relative date views validate and persist', async (t) => {
+  const state = emptyAtlasState();
+  applyNoteUpdate(state, normalizeNoteUpdate({
+    sessionId: 'session-a',
+    text: '  line 1\r\nline 2  ',
+  }), 1000);
+  assert.deepEqual(state.notes['session-a'], { text: 'line 1\nline 2', updatedAt: 1000 });
+  assert.throws(
+    () => normalizeNoteUpdate({ sessionId: 'session-a', text: 'x'.repeat(2001) }),
+    error => error instanceof AtlasHostError && error.code === 'atlas/invalid-request',
+  );
+  assert.throws(
+    () => normalizeNoteUpdate({ sessionId: 'session-a', text: 'bad\u0000text' }),
+    error => error instanceof AtlasHostError && error.code === 'atlas/invalid-request',
+  );
+  assert.throws(
+    () => normalizeNoteUpdate({ sessionId: '../bad', text: 'note' }),
+    error => error instanceof AtlasHostError && error.code === 'atlas/invalid-request',
+  );
+  applyNoteUpdate(state, normalizeNoteUpdate({ sessionId: 'session-a', text: '   ' }), 1100);
+  assert.equal(state.notes['session-a'], undefined);
+  applyNoteUpdate(state, normalizeNoteUpdate({
+    sessionId: 'session-a',
+    text: 'line 1\nline 2',
+  }), 1000);
+
+  applyPendingUpdates(state, normalizePendingUpdates([
+    { sessionId: 'session-a', pending: true },
+    { sessionId: 'session-b', pending: true },
+  ]), 2000);
+  assert.deepEqual(state.pending['session-a'], { markedAt: 2000 });
+  applyPendingUpdates(state, [{ sessionId: 'session-a', pending: true }], 3000);
+  assert.deepEqual(state.pending['session-a'], { markedAt: 2000 });
+  applyPendingUpdates(state, [{ sessionId: 'session-b', pending: false }], 3000);
+  assert.equal(state.pending['session-b'], undefined);
+  const badPending = [
+    [],
+    [{ sessionId: 'session-a', pending: 'yes' }],
+    [{ sessionId: 'session-a', pending: true }, { sessionId: 'session-a', pending: false }],
+    [{ sessionId: 'bad/id', pending: true }],
+  ];
+  for (const input of badPending) {
+    assert.throws(
+      () => normalizePendingUpdates(input),
+      error => error instanceof AtlasHostError && error.code === 'atlas/invalid-request',
+    );
+  }
+
+  const view = normalizeSavedViewState({
+    scope: 'all',
+    filter: 'pending',
+    advanced: { datePreset: '7d', from: '2026-01-01', to: '2026-01-31' },
+  });
+  assert.equal(view.filter, 'pending');
+  assert.equal(view.advanced.datePreset, '7d');
+  assert.equal(view.advanced.from, '');
+  assert.equal(view.advanced.to, '');
+  const normalizedPreset = normalizeSavedViewState({
+    advanced: { datePreset: 'today', from: 'not-a-date', to: 'also-not-a-date' },
+  });
+  assert.equal(normalizedPreset.advanced.datePreset, 'today');
+  assert.equal(normalizedPreset.advanced.from, '');
+  assert.equal(normalizedPreset.advanced.to, '');
+  assert.throws(
+    () => normalizeSavedViewState({ advanced: { datePreset: 'tomorrow' } }),
+    error => error instanceof AtlasHostError && error.code === 'atlas/invalid-request',
+  );
+
+  const temp = await mkdtemp(join(tmpdir(), 'dsh-atlas-notes-'));
+  t.after(() => rm(temp, { recursive: true, force: true }));
+  await writeAtlasState(temp, state);
+  const restored = await readAtlasState(temp);
+  assert.deepEqual(restored.notes['session-a'], { text: 'line 1\nline 2', updatedAt: 1000 });
+  assert.deepEqual(restored.pending['session-a'], { markedAt: 2000 });
+  assert.deepEqual(publicAtlasState(restored).notes['session-a'], state.notes['session-a']);
+
+  // Version 1 state files written before notes and pending marks existed load
+  // with empty maps instead of being rejected as corrupt.
+  const legacy = join(temp, 'legacy');
+  await mkdir(join(legacy, 'session-atlas'), { recursive: true });
+  await writeFile(atlasStatePath(legacy), JSON.stringify({ version: 1, tags: {}, views: [], trash: [] }));
+  const legacyState = await readAtlasState(legacy);
+  assert.deepEqual(legacyState.notes, {});
+  assert.deepEqual(legacyState.pending, {});
+  await writeFile(atlasStatePath(legacy), JSON.stringify({
+    version: 1, tags: {}, views: [], trash: [], notes: 'broken',
+  }));
+  await assert.rejects(
+    readAtlasState(legacy),
+    error => error instanceof AtlasHostError && error.code === 'atlas/invalid-state',
+  );
+});
+
 test('recycle bin moves session files, restores workspace state, and purges tags', async (t) => {
   const temp = await mkdtemp(join(tmpdir(), 'dsh-atlas-trash-'));
   const previousHome = process.env.DSH_HOME;
@@ -536,6 +633,8 @@ test('recycle bin moves session files, restores workspace state, and purges tags
   const engine = new AtlasDeletionEngine(ctx, store);
   await store.update((state) => {
     applyTagUpdates(state, normalizeTagUpdates([{ sessionId, tags: ['保留标签'] }]));
+    applyNoteUpdate(state, normalizeNoteUpdate({ sessionId, text: '恢复后继续跟进' }), 1000);
+    applyPendingUpdates(state, normalizePendingUpdates([{ sessionId, pending: true }]), 1000);
   });
 
   let report = await engine.trashSessions([sessionId]);
@@ -547,6 +646,8 @@ test('recycle bin moves session files, restores workspace state, and purges tags
   let state = await readAtlasState(temp);
   assert.equal(state.trash.length, 1);
   assert.deepEqual(state.tags[sessionId], ['保留标签']);
+  assert.equal(state.notes[sessionId].text, '恢复后继续跟进');
+  assert.deepEqual(state.pending[sessionId], { markedAt: 1000 });
   assert.equal(state.trash[0].pinned, true);
   assert.equal(state.trash[0].workspaceId, 'workspace-1');
   const trashed = state.trash[0];
@@ -561,6 +662,8 @@ test('recycle bin moves session files, restores workspace state, and purges tags
   state = await readAtlasState(temp);
   assert.equal(state.trash.length, 0);
   assert.ok(state.tags[sessionId]);
+  assert.equal(state.notes[sessionId].text, '恢复后继续跟进');
+  assert.deepEqual(state.pending[sessionId], { markedAt: 1000 });
   assert.ok(emitted.some(([type, payload]) => type === 'api-session/added'
     && payload.sessionId === sessionId));
 
@@ -578,6 +681,8 @@ test('recycle bin moves session files, restores workspace state, and purges tags
   state = await readAtlasState(temp);
   assert.equal(state.trash.length, 0);
   assert.equal(state.tags[sessionId], undefined);
+  assert.equal(state.notes[sessionId], undefined);
+  assert.equal(state.pending[sessionId], undefined);
   await assert.rejects(stat(join(atlasTrashDir(temp), secondEntry.id)), { code: 'ENOENT' });
   await assert.rejects(stat(cacheFile), { code: 'ENOENT' });
   const audit = (await store.listAudit(50)).entries;
@@ -680,14 +785,70 @@ test('the Host data route authenticates tag, view, and state requests', async (t
   assert.equal(tagged.status, 200);
   assert.deepEqual(taggedBody.value.state.tags['session-a'], ['重点']);
 
+  const noted = await dataRoute.fetch(request({
+    action: 'notes.update',
+    sessionId: 'session-a',
+    text: '  remember the API change  ',
+  }));
+  const notedBody = await noted.json();
+  assert.equal(noted.status, 200);
+  assert.equal(notedBody.value.state.notes['session-a'].text, 'remember the API change');
+  assert.ok(notedBody.value.state.notes['session-a'].updatedAt > 0);
+
+  const marked = await dataRoute.fetch(request({
+    action: 'pending.update',
+    updates: [{ sessionId: 'session-a', pending: true }],
+  }));
+  const markedBody = await marked.json();
+  assert.equal(marked.status, 200);
+  assert.ok(markedBody.value.state.pending['session-a'].markedAt > 0);
+
+  const badNote = await dataRoute.fetch(request({
+    action: 'notes.update',
+    sessionId: 'session-a',
+    text: 'x'.repeat(2001),
+  }));
+  assert.equal(badNote.status, 400);
+  const badPending = await dataRoute.fetch(request({
+    action: 'pending.update',
+    updates: [{ sessionId: 'session-a', pending: 'yes' }],
+  }));
+  assert.equal(badPending.status, 400);
+
   const saved = await dataRoute.fetch(request({
     action: 'views.save',
-    view: { name: 'High cost', state: { filter: 'active', sort: 'cost' } },
+    view: {
+      name: 'High cost',
+      state: {
+        filter: 'pending',
+        sort: 'cost',
+        advanced: { datePreset: '7d', from: '2020-01-01' },
+      },
+    },
   }));
   const savedBody = await saved.json();
   assert.equal(saved.status, 200);
   const view = savedBody.value.state.views[0];
   assert.equal(view.name, 'High cost');
+  assert.equal(view.state.filter, 'pending');
+  assert.equal(view.state.advanced.datePreset, '7d');
+  assert.equal(view.state.advanced.from, '');
+  const badPreset = await dataRoute.fetch(request({
+    action: 'views.save',
+    view: { name: 'Bad preset', state: { advanced: { datePreset: 'forever' } } },
+  }));
+  assert.equal(badPreset.status, 400);
+  const clearNote = await dataRoute.fetch(request({
+    action: 'notes.update',
+    sessionId: 'session-a',
+    text: '   ',
+  }));
+  assert.equal((await clearNote.json()).value.state.notes['session-a'], undefined);
+  const clearPending = await dataRoute.fetch(request({
+    action: 'pending.update',
+    updates: [{ sessionId: 'session-a', pending: false }],
+  }));
+  assert.equal((await clearPending.json()).value.state.pending['session-a'], undefined);
   const deleted = await dataRoute.fetch(request({ action: 'views.delete', id: view.id }));
   assert.equal((await deleted.json()).value.state.views.length, 0);
 

@@ -39,8 +39,11 @@ window.__ModuleLoader__.load({
         "top.subtitle": "Search, archive, clean up, and track usage",
         "top.addWorkspace": "Add workspace",
         "top.searchLabel": "Search sessions and workspaces",
-        "top.searchPlaceholder": "Search sessions, workspaces…",
+        "top.searchPlaceholder": "Search sessions, tags, notes…",
         "top.clearSearch": "Clear search",
+        "top.pending": "Pending",
+        "top.pendingCount": "Pending ({count})",
+        "top.pendingTitle": "Open pending center",
         "rail.label": "Workspace navigation",
         "rail.workspaces": "Workspaces",
         "rail.all": "All workspaces",
@@ -63,6 +66,7 @@ window.__ModuleLoader__.load({
         "filter.label": "Filter sessions",
         "filter.all": "All",
         "filter.active": "Active",
+        "filter.pending": "Pending",
         "filter.pinned": "Pinned",
         "filter.running": "Running",
         "filter.archived": "Archived",
@@ -81,6 +85,12 @@ window.__ModuleLoader__.load({
         "metrics.incomplete": "{count} sessions lack usage details",
         "metrics.costIncomplete": "Some sessions lack usage details, so this cost may be incomplete.",
         "metrics.partial": "{tokens} unpriced",
+        "metrics.usageLabelFiltered": "Token usage in filtered results",
+        "metrics.filteredScope": "Filtered results · {visible} / {total} sessions",
+        "metrics.filteredNoUsage": "No token usage recorded in the filtered results.",
+        "metrics.filteredEmpty": "No sessions match the current filters.",
+        "metrics.filteredTokensTitle": "Filtered results: {tokens} tokens across {sessions} sessions with recorded usage.",
+        "metrics.filteredPrefix": "Filtered results.",
         "metrics.prices": "Price settings",
         "metrics.pricesTitle": "Edit model prices and aliases",
         "sort.label": "Sort sessions",
@@ -115,6 +125,19 @@ window.__ModuleLoader__.load({
         "search.hits": "{count} matches",
         "search.clear": "Clear search",
         "search.everywhere": "Search all sessions",
+        "quick.label": "Quick search",
+        "quick.filters": "Quick filters",
+        "quick.pending": "Pending",
+        "quick.noted": "With notes",
+        "quick.running": "Running",
+        "quick.archived": "Archived",
+        "quick.tags": "Filter by tag",
+        "quick.recent": "Recent searches",
+        "quick.clearRecent": "Clear recent searches",
+        "quick.results": "Matches",
+        "quick.noMatches": "No title, tag, or note matches in this scope.",
+        "quick.tip": "Use tag:, note:, and is: in the search box to narrow results.",
+        "quick.hint": "↑↓ move · Enter inspect · {mod}+Enter open",
         "empty.search.title": "No matches",
         "empty.search.body": "Try a shorter title, a workspace name, or a phrase from the conversation.",
         "empty.search.scopedBody": "There are matches outside this view. Search every workspace and session.",
@@ -325,6 +348,14 @@ window.__ModuleLoader__.load({
         "filters.anyModel": "Any model",
         "filters.preset": "Agent preset",
         "filters.anyPreset": "Any preset",
+        "filters.date": "Last active",
+        "filters.dateAny": "Any time",
+        "filters.dateToday": "Today",
+        "filters.dateYesterday": "Yesterday",
+        "filters.date7d": "Last 7 days",
+        "filters.date30d": "Last 30 days",
+        "filters.date90d": "Last 90 days",
+        "filters.dateHint": "Relative ranges use your local calendar and stay relative when saved in a view. Editing the dates below switches to a custom range.",
         "filters.from": "Active from",
         "filters.to": "Active until",
         "filters.minTokens": "Min tokens",
@@ -333,6 +364,42 @@ window.__ModuleLoader__.load({
         "filters.hasUnpriced": "Has unpriced tokens",
         "filters.noTags": "No tags available yet.",
         "filters.invalidRange": "Minimum tokens cannot exceed maximum tokens.",
+        "pending.section": "Pending",
+        "pending.mark": "Mark as pending",
+        "pending.markDone": "Mark as done",
+        "pending.badge": "Pending",
+        "pending.markedAt": "Marked {time}",
+        "pending.archivedHint": "Restore this session to add it to the pending center.",
+        "pending.centerTitle": "Pending center",
+        "pending.centerDescription": "Sessions waiting for your attention and sessions you marked for follow-up.",
+        "pending.close": "Close",
+        "pending.emptyTitle": "Nothing pending",
+        "pending.emptyBody": "Sessions waiting for you or marked as pending appear here.",
+        "pending.groupAttention": "Needs attention",
+        "pending.groupAttentionHint": "Waiting for you, unread updates, or failed turns.",
+        "pending.groupFollowUps": "Marked as pending",
+        "pending.groupFollowUpsHint": "Sessions you chose to follow up on.",
+        "pending.complete": "Mark done",
+        "pending.inspect": "Details",
+        "pending.open": "Open",
+        "pending.completeLabel": "Mark {title} as done",
+        "pending.inspectLabel": "View details for {title}",
+        "pending.openLabel": "Open conversation for {title}",
+        "pending.completed": "Marked as done",
+        "pending.markedToast": "Marked as pending",
+        "pending.unmarkedToast": "Removed from pending",
+        "notes.section": "Note",
+        "notes.placeholder": "Add context, next steps, or a reminder…",
+        "notes.label": "Session note",
+        "notes.save": "Save note",
+        "notes.saving": "Saving…",
+        "notes.delete": "Delete note",
+        "notes.saved": "Note saved",
+        "notes.deleted": "Note deleted",
+        "notes.updatedAt": "Updated {time}",
+        "notes.invalid": "Notes can be up to 2000 characters and cannot contain unsupported control characters.",
+        "notes.counter": "{count}/{max}",
+        "notes.rowHint": "Note: {text}",
         "trash.title": "Recycle bin",
         "trash.description": "Sessions here are removed from DSH but their files stay in this recycle bin until you restore them or delete them permanently.",
         "trash.emptyTitle": "Recycle bin is empty",
@@ -401,7 +468,7 @@ window.__ModuleLoader__.load({
         "toast.trashEmptied": "Recycle bin emptied",
         "toast.trashActionFailed": "Recycle bin action failed",
         "toast.auditUnavailable": "The action completed, but the deletion audit entry could not be written.",
-        "error.dataUnavailable": "Saved tags, views, and recycle-bin data are unavailable. Refresh the page; if it still fails, restart DSH so the updated Host half loads.",
+        "error.dataUnavailable": "Saved tags, notes, pending marks, views, and recycle-bin data are unavailable. Refresh the page; if it still fails, restart DSH so the updated Host half loads.",
         "error.dataInvalid": "Saved panel data is invalid and was not changed.",
         "error.viewDuplicate": "A saved view with that name already exists.",
         "error.viewLimit": "You can save at most 50 views.",
@@ -444,8 +511,11 @@ window.__ModuleLoader__.load({
         "top.subtitle": "搜索、归档、清理与 Token 用量",
         "top.addWorkspace": "添加工作区",
         "top.searchLabel": "搜索会话和工作区",
-        "top.searchPlaceholder": "搜索会话、工作区…",
+        "top.searchPlaceholder": "搜索会话、标签、备注…",
         "top.clearSearch": "清除搜索",
+        "top.pending": "待处理",
+        "top.pendingCount": "待处理（{count}）",
+        "top.pendingTitle": "打开待处理中心",
         "rail.label": "工作区导航",
         "rail.workspaces": "工作区",
         "rail.all": "全部工作区",
@@ -468,6 +538,7 @@ window.__ModuleLoader__.load({
         "filter.label": "筛选会话",
         "filter.all": "全部",
         "filter.active": "活跃",
+        "filter.pending": "待处理",
         "filter.pinned": "已置顶",
         "filter.running": "运行中",
         "filter.archived": "已归档",
@@ -486,6 +557,12 @@ window.__ModuleLoader__.load({
         "metrics.incomplete": "{count} 个会话缺少用量明细",
         "metrics.costIncomplete": "部分会话缺少用量明细，费用可能不完整。",
         "metrics.partial": "{tokens} Token 未计价",
+        "metrics.usageLabelFiltered": "筛选结果 Token 用量",
+        "metrics.filteredScope": "筛选结果 · {visible}/{total} 个会话",
+        "metrics.filteredNoUsage": "筛选结果中还没有 Token 用量记录。",
+        "metrics.filteredEmpty": "当前筛选条件下没有会话。",
+        "metrics.filteredTokensTitle": "筛选结果中已记录用量的 {sessions} 个会话共 {tokens} Token。",
+        "metrics.filteredPrefix": "筛选结果：",
         "metrics.prices": "价格设置",
         "metrics.pricesTitle": "编辑模型价格与别名",
         "sort.label": "排序方式",
@@ -520,6 +597,19 @@ window.__ModuleLoader__.load({
         "search.hits": "{count} 条结果",
         "search.clear": "清除搜索",
         "search.everywhere": "搜索全部会话",
+        "quick.label": "快捷搜索",
+        "quick.filters": "快捷筛选",
+        "quick.pending": "待处理",
+        "quick.noted": "有备注",
+        "quick.running": "运行中",
+        "quick.archived": "已归档",
+        "quick.tags": "按标签筛选",
+        "quick.recent": "最近搜索",
+        "quick.clearRecent": "清除最近搜索",
+        "quick.results": "匹配结果",
+        "quick.noMatches": "当前范围内没有标题、标签或备注匹配。",
+        "quick.tip": "可在搜索框中使用 tag:、note: 和 is: 进一步筛选。",
+        "quick.hint": "↑↓ 选择 · Enter 查看 · {mod}+Enter 打开对话",
         "empty.search.title": "没有找到匹配项",
         "empty.search.body": "试试更短的关键词、工作区名称，或对话中的一句话。",
         "empty.search.scopedBody": "当前视图之外还有匹配项，可在全部工作区和会话中继续搜索。",
@@ -730,6 +820,14 @@ window.__ModuleLoader__.load({
         "filters.anyModel": "不限模型",
         "filters.preset": "智能体预设",
         "filters.anyPreset": "不限预设",
+        "filters.date": "最近活跃",
+        "filters.dateAny": "不限时间",
+        "filters.dateToday": "今天",
+        "filters.dateYesterday": "昨天",
+        "filters.date7d": "近 7 天",
+        "filters.date30d": "近 30 天",
+        "filters.date90d": "近 90 天",
+        "filters.dateHint": "相对日期按本地日历计算，保存为视图后仍保持相对；修改下方日期会切换为自定义范围。",
         "filters.from": "活跃起始日期",
         "filters.to": "活跃截止日期",
         "filters.minTokens": "最少 Token",
@@ -738,6 +836,42 @@ window.__ModuleLoader__.load({
         "filters.hasUnpriced": "含未计价 Token",
         "filters.noTags": "还没有可用标签。",
         "filters.invalidRange": "最少 Token 不能大于最多 Token。",
+        "pending.section": "待处理",
+        "pending.mark": "标记为待处理",
+        "pending.markDone": "标记为已完成",
+        "pending.badge": "待处理",
+        "pending.markedAt": "标记于 {time}",
+        "pending.archivedHint": "恢复此会话后才能加入待处理中心。",
+        "pending.centerTitle": "待处理中心",
+        "pending.centerDescription": "汇总等待你处理的会话，以及你标记为待跟进的会话。",
+        "pending.close": "关闭",
+        "pending.emptyTitle": "没有待处理会话",
+        "pending.emptyBody": "等待你处理、有未读更新或标记为待处理的会话会出现在这里。",
+        "pending.groupAttention": "需要关注",
+        "pending.groupAttentionHint": "等待你处理、未读更新或更新失败的会话。",
+        "pending.groupFollowUps": "已标记待处理",
+        "pending.groupFollowUpsHint": "你手动标记为待处理的会话。",
+        "pending.complete": "完成",
+        "pending.inspect": "详情",
+        "pending.open": "打开",
+        "pending.completeLabel": "将 {title} 标记为已完成",
+        "pending.inspectLabel": "查看 {title} 的详情",
+        "pending.openLabel": "打开 {title} 的对话",
+        "pending.completed": "已完成待处理",
+        "pending.markedToast": "已标记为待处理",
+        "pending.unmarkedToast": "已取消待处理",
+        "notes.section": "备注",
+        "notes.placeholder": "添加背景、下一步或提醒…",
+        "notes.label": "会话备注",
+        "notes.save": "保存备注",
+        "notes.saving": "保存中…",
+        "notes.delete": "删除备注",
+        "notes.saved": "备注已保存",
+        "notes.deleted": "备注已删除",
+        "notes.updatedAt": "更新于 {time}",
+        "notes.invalid": "备注最多 2000 个字符，且不能包含不支持的控制字符。",
+        "notes.counter": "{count}/{max}",
+        "notes.rowHint": "备注：{text}",
         "trash.title": "回收站",
         "trash.description": "回收站里的会话已从 DSH 列表移除，但文件会保留在这里，直到你恢复或永久删除。",
         "trash.emptyTitle": "回收站是空的",
@@ -806,7 +940,7 @@ window.__ModuleLoader__.load({
         "toast.trashEmptied": "回收站已清空",
         "toast.trashActionFailed": "回收站操作失败",
         "toast.auditUnavailable": "操作已完成，但删除审计记录未能写入。",
-        "error.dataUnavailable": "标签、保存视图和回收站数据暂时不可用。请刷新页面；如果仍然不可用，请重启 DSH 以加载更新后的 Host 半部。",
+        "error.dataUnavailable": "标签、备注、待处理标记、保存视图和回收站数据暂时不可用。请刷新页面；如果仍然不可用，请重启 DSH 以加载更新后的 Host 半部。",
         "error.dataInvalid": "保存的面板数据无效，未做任何修改。",
         "error.viewDuplicate": "已有同名的保存视图。",
         "error.viewLimit": "最多只能保存 50 个视图。",
@@ -849,11 +983,12 @@ window.__ModuleLoader__.load({
     const FILTER_KEYS = {
       all: 'filter.all',
       active: 'filter.active',
+      pending: 'filter.pending',
       pinned: 'filter.pinned',
       running: 'filter.running',
       archived: 'filter.archived',
     };
-    const FILTER_ORDER = ['all', 'active', 'pinned', 'running', 'archived'];
+    const FILTER_ORDER = ['all', 'active', 'pending', 'pinned', 'running', 'archived'];
     const SORT_KEYS = {
       recent: 'sort.recent',
       oldest: 'sort.oldest',
@@ -866,8 +1001,24 @@ window.__ModuleLoader__.load({
     const MAX_TAGS_PER_VIEW = 20;
     const MAX_EXPORT_SESSIONS = 50;
     const MAX_CSV_EXPORT_ROWS = 500;
+    const MAX_NOTE_LENGTH = 2000;
+    const MAX_RECENT_SEARCHES = 6;
+    const RECENT_SEARCH_STORAGE_KEY = 'atlas.recentSearches.v1';
     const AUDIT_LIMIT = 200;
     const TAG_PATTERN = /^[^\u0000-\u001f\u007f]+$/;
+    const NOTE_CONTROL_PATTERN = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/;
+    const DATE_PRESET_ORDER = ['', 'today', 'yesterday', '7d', '30d', '90d'];
+    const DATE_PRESET_KEYS = {
+      '': 'filters.dateAny',
+      today: 'filters.dateToday',
+      yesterday: 'filters.dateYesterday',
+      '7d': 'filters.date7d',
+      '30d': 'filters.date30d',
+      '90d': 'filters.date90d',
+    };
+    const QUICK_SEARCH_FLAGS = new Set([
+      'pending', 'noted', 'archived', 'pinned', 'running', 'waiting', 'failed', 'unread',
+    ]);
     const EXPORT_FORMATS = [
       { value: 'markdown', label: 'export.formatMarkdown', hint: 'export.formatMarkdownHint' },
       { value: 'json', label: 'export.formatJson', hint: 'export.formatJsonHint' },
@@ -906,25 +1057,206 @@ window.__ModuleLoader__.load({
       return text.toLocaleLowerCase();
     }
 
-    function queryTokens(query) {
-      const folded = foldText(query);
-      if (!folded.trim()) return [];
-      return folded.split(/\s+/).filter(Boolean);
+    function tokenizeSearchQuery(query) {
+      const text = String(query == null ? '' : query);
+      const tokens = [];
+      let current = '';
+      let started = false;
+      let quoted = false;
+      for (let index = 0; index < text.length; index += 1) {
+        const char = text[index];
+        if (quoted && char === '\\' && index + 1 < text.length) {
+          index += 1;
+          current += text[index];
+          started = true;
+          continue;
+        }
+        if (char === '"') {
+          quoted = !quoted;
+          started = true;
+          continue;
+        }
+        if (!quoted && /\s/.test(char)) {
+          if (current !== '' || started) tokens.push(current);
+          current = '';
+          started = false;
+          continue;
+        }
+        current += char;
+        started = true;
+      }
+      if (current !== '' || started) tokens.push(current);
+      return tokens;
     }
 
-    function rowMatches(row, tokens, workspaceById) {
-      if (tokens.length === 0) return true;
-      const workspace = row.workspaceId == null ? null : workspaceById.get(row.workspaceId);
-      const haystack = foldText([
-        row.title,
-        row.s.title,
-        row.id,
-        row.s.cwd,
-        row.preset,
-        workspace ? workspace.title : '',
-        workspace ? workspace.path : '',
-      ].join(' '));
-      return tokens.every(token => haystack.includes(token));
+    /**
+     * Parse free text plus the quick-search operators tag:, note:, and is:.
+     * Unknown prefixes stay part of the free-text search.
+     */
+    function parseQuickSearch(query) {
+      const raw = String(query == null ? '' : query).trim();
+      const free = [];
+      const tags = [];
+      const notes = [];
+      const flags = [];
+      for (const token of tokenizeSearchQuery(raw)) {
+        const match = /^([A-Za-z]+):(.*)$/.exec(token);
+        if (match) {
+          const prefix = match[1].toLowerCase();
+          const value = match[2];
+          if (prefix === 'tag' && value.trim() !== '') {
+            tags.push(value.trim().replace(/\s+/g, ' '));
+            continue;
+          }
+          if (prefix === 'note' && value.trim() !== '') {
+            notes.push(value.trim());
+            continue;
+          }
+          if (prefix === 'is') {
+            const flag = value.toLowerCase();
+            if (QUICK_SEARCH_FLAGS.has(flag)) {
+              flags.push(flag);
+              continue;
+            }
+          }
+        }
+        if (token.trim() !== '') free.push(token);
+      }
+      return {
+        raw,
+        free,
+        tags,
+        notes,
+        flags,
+        active: free.length > 0 || tags.length > 0 || notes.length > 0 || flags.length > 0,
+        serverQuery: free.join(' ').trim(),
+      };
+    }
+
+    function noteTextOf(row) {
+      return row && row.note && typeof row.note.text === 'string' ? row.note.text : '';
+    }
+
+    function rowMatchesFlag(row, flag) {
+      if (flag === 'pending') return isPendingRow(row);
+      if (flag === 'noted') return noteTextOf(row).length > 0;
+      if (flag === 'archived') return Boolean(row.archived);
+      if (flag === 'pinned') return Boolean(row.pinned) && !row.archived;
+      if (flag === 'running') return Boolean(row.running) && !row.archived;
+      if (flag === 'waiting') return Boolean(row.pending) && !row.archived;
+      if (flag === 'failed') return Boolean(row.failed) && !row.archived;
+      if (flag === 'unread') return Boolean(row.unread) && !row.archived;
+      return true;
+    }
+
+    function rowMatchesParsedQuery(row, parsed, workspaceById) {
+      if (!parsed || !parsed.active) return true;
+      const note = noteTextOf(row);
+      const rowTags = Array.isArray(row.tags) ? row.tags : [];
+      if (parsed.tags.length > 0) {
+        const available = new Set(rowTags.map(tag => foldText(tag)));
+        if (!parsed.tags.every(tag => available.has(foldText(tag)))) return false;
+      }
+      if (parsed.notes.length > 0) {
+        const haystack = foldText(note);
+        if (!parsed.notes.every(needle => haystack.includes(foldText(needle)))) return false;
+      }
+      if (parsed.flags.length > 0 && !parsed.flags.every(flag => rowMatchesFlag(row, flag))) {
+        return false;
+      }
+      if (parsed.free.length > 0) {
+        const workspace = row.workspaceId == null || !workspaceById
+          ? null
+          : workspaceById.get(row.workspaceId);
+        const haystack = foldText([
+          row.title,
+          row.s && row.s.title,
+          row.id,
+          row.s && row.s.cwd,
+          row.preset,
+          workspace ? workspace.title : '',
+          workspace ? workspace.path : '',
+          rowTags.join(' '),
+          note,
+        ].join(' '));
+        if (!parsed.free.every(token => haystack.includes(foldText(token)))) return false;
+      }
+      return true;
+    }
+
+    function formatSearchFilter(prefix, value) {
+      const text = String(value == null ? '' : value);
+      const needsQuotes = /[\s"\\]/.test(text);
+      const escaped = text.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+      return `${prefix}:${needsQuotes ? `"${escaped}"` : escaped}`;
+    }
+
+    function appendQuickOperator(query, operator) {
+      const base = String(query == null ? '' : query).trim();
+      const current = parseQuickSearch(base);
+      const addition = parseQuickSearch(operator);
+      if (!addition.active) return base;
+      const hasTag = addition.tags.length > 0 && addition.tags.every(tag => (
+        current.tags.some(existing => existing.toLowerCase() === tag.toLowerCase())
+      ));
+      const hasNote = addition.notes.length > 0 && addition.notes.every(note => (
+        current.notes.some(existing => existing.toLowerCase() === note.toLowerCase())
+      ));
+      const hasFlag = addition.flags.length > 0 && addition.flags.every(flag => (
+        current.flags.includes(flag)
+      ));
+      if (hasTag || hasNote || hasFlag) return base;
+      return base === '' ? operator : `${base} ${operator}`;
+    }
+
+    function cleanNoteText(value) {
+      if (typeof value !== 'string') return null;
+      const text = value.replace(/\r\n?/g, '\n').trim();
+      if (text.length === 0) return '';
+      if (text.length > MAX_NOTE_LENGTH || NOTE_CONTROL_PATTERN.test(text)) return null;
+      return text;
+    }
+
+    function pushRecentSearch(list, query, limit = MAX_RECENT_SEARCHES) {
+      const text = String(query == null ? '' : query).trim();
+      const current = Array.isArray(list)
+        ? list.filter(item => typeof item === 'string' && item.trim() !== '')
+        : [];
+      if (!text) return current.slice(0, limit);
+      const lower = text.toLowerCase();
+      return [
+        text,
+        ...current.filter(item => item.trim().toLowerCase() !== lower),
+      ].slice(0, limit);
+    }
+
+    function loadRecentSearches() {
+      try {
+        if (typeof window === 'undefined' || !window.localStorage) return [];
+        const parsed = JSON.parse(window.localStorage.getItem(RECENT_SEARCH_STORAGE_KEY) || '[]');
+        if (!Array.isArray(parsed)) return [];
+        const output = [];
+        for (const item of parsed) {
+          if (typeof item !== 'string') continue;
+          const text = item.trim();
+          if (!text || text.length > 500) continue;
+          if (output.some(existing => existing.toLowerCase() === text.toLowerCase())) continue;
+          output.push(text);
+          if (output.length >= MAX_RECENT_SEARCHES) break;
+        }
+        return output;
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function saveRecentSearches(list) {
+      try {
+        if (typeof window === 'undefined' || !window.localStorage) return;
+        window.localStorage.setItem(RECENT_SEARCH_STORAGE_KEY, JSON.stringify(list.slice(0, MAX_RECENT_SEARCHES)));
+      } catch (_) {
+        // Search history is a convenience; storage failures stay silent.
+      }
     }
 
     function escapeRegExp(value) {
@@ -1019,11 +1351,31 @@ window.__ModuleLoader__.load({
       }
     }
 
+    /**
+     * Resolve a relative date preset against the local calendar. Presets include
+     * today, so "Last 7 days" covers today plus the previous six local days.
+     */
+    function relativeDateBounds(preset, now = Date.now()) {
+      if (!Object.prototype.hasOwnProperty.call(DATE_PRESET_KEYS, preset) || preset === '') return null;
+      const base = new Date(Number.isFinite(now) ? now : Date.now());
+      const startOfDay = (offset) => new Date(
+        base.getFullYear(),
+        base.getMonth(),
+        base.getDate() + offset,
+      ).getTime();
+      if (preset === 'today') return { from: startOfDay(0), to: startOfDay(1) - 1 };
+      if (preset === 'yesterday') return { from: startOfDay(-1), to: startOfDay(0) - 1 };
+      const days = { '7d': 7, '30d': 30, '90d': 90 }[preset];
+      if (!days) return null;
+      return { from: startOfDay(-(days - 1)), to: startOfDay(1) - 1 };
+    }
+
     function emptyAdvancedFilters() {
       return {
         tags: [],
         model: '',
         preset: '',
+        datePreset: '',
         from: '',
         to: '',
         minTokens: '',
@@ -1075,12 +1427,17 @@ window.__ModuleLoader__.load({
 
     function normalizeClientAdvanced(input) {
       const source = input && typeof input === 'object' ? input : {};
+      const datePreset = typeof source.datePreset === 'string'
+        && Object.prototype.hasOwnProperty.call(DATE_PRESET_KEYS, source.datePreset)
+        ? source.datePreset
+        : '';
       return {
         tags: cleanTagList(source.tags, MAX_TAGS_PER_VIEW),
         model: typeof source.model === 'string' ? source.model : '',
         preset: typeof source.preset === 'string' ? source.preset : '',
-        from: typeof source.from === 'string' ? source.from : '',
-        to: typeof source.to === 'string' ? source.to : '',
+        datePreset,
+        from: datePreset === '' && typeof source.from === 'string' ? source.from : '',
+        to: datePreset === '' && typeof source.to === 'string' ? source.to : '',
         minTokens: source.minTokens === null || source.minTokens === undefined ? '' : String(source.minTokens),
         maxTokens: source.maxTokens === null || source.maxTokens === undefined ? '' : String(source.maxTokens),
         needsMigration: source.needsMigration === true,
@@ -1100,6 +1457,7 @@ window.__ModuleLoader__.load({
         tags: [...source.tags],
         model: source.model.trim(),
         preset: source.preset.trim(),
+        datePreset: source.datePreset,
         from: source.from,
         to: source.to,
         minTokens: bound(source.minTokens),
@@ -1114,8 +1472,11 @@ window.__ModuleLoader__.load({
       if (advanced.tags.length > 0) count += 1;
       if (advanced.model) count += 1;
       if (advanced.preset) count += 1;
-      if (advanced.from) count += 1;
-      if (advanced.to) count += 1;
+      if (advanced.datePreset) count += 1;
+      else {
+        if (advanced.from) count += 1;
+        if (advanced.to) count += 1;
+      }
       if (String(advanced.minTokens).trim() !== '') count += 1;
       if (String(advanced.maxTokens).trim() !== '') count += 1;
       if (advanced.needsMigration) count += 1;
@@ -1123,7 +1484,7 @@ window.__ModuleLoader__.load({
       return count;
     }
 
-    function matchesAdvancedFilters(row, advanced) {
+    function matchesAdvancedFilters(row, advanced, now = Date.now()) {
       if (advanced.tags.length > 0) {
         const wanted = new Set(advanced.tags.map(tag => tag.toLowerCase()));
         if (!row.tags || !row.tags.some(tag => wanted.has(String(tag).toLowerCase()))) return false;
@@ -1134,13 +1495,18 @@ window.__ModuleLoader__.load({
       }
       if (advanced.preset && row.preset !== advanced.preset) return false;
       const updatedAt = Number(row.s && row.s.updatedAt) || 0;
-      if (advanced.from) {
-        const start = new Date(`${advanced.from}T00:00:00`).getTime();
-        if (Number.isFinite(start) && updatedAt < start) return false;
-      }
-      if (advanced.to) {
-        const end = new Date(`${advanced.to}T23:59:59.999`).getTime();
-        if (Number.isFinite(end) && updatedAt > end) return false;
+      const relative = advanced.datePreset ? relativeDateBounds(advanced.datePreset, now) : null;
+      if (relative) {
+        if (updatedAt < relative.from || updatedAt > relative.to) return false;
+      } else {
+        if (advanced.from) {
+          const start = new Date(`${advanced.from}T00:00:00`).getTime();
+          if (Number.isFinite(start) && updatedAt < start) return false;
+        }
+        if (advanced.to) {
+          const end = new Date(`${advanced.to}T23:59:59.999`).getTime();
+          if (Number.isFinite(end) && updatedAt > end) return false;
+        }
       }
       const tokens = Number(row.usage && row.usage.totalTokens) || 0;
       const minText = String(advanced.minTokens == null ? '' : advanced.minTokens).trim();
@@ -1182,12 +1548,36 @@ window.__ModuleLoader__.load({
 
     function clientStateFromHost(value) {
       const source = value && typeof value === 'object' ? value : {};
-      const tags = {};
+      const tagEntries = [];
       if (source.tags && typeof source.tags === 'object' && !Array.isArray(source.tags)) {
         for (const [sessionId, names] of Object.entries(source.tags)) {
-          if (Array.isArray(names)) tags[sessionId] = cleanTagList(names);
+          if (Array.isArray(names)) tagEntries.push([sessionId, cleanTagList(names)]);
         }
       }
+      const noteEntries = [];
+      if (source.notes && typeof source.notes === 'object' && !Array.isArray(source.notes)) {
+        for (const [sessionId, entry] of Object.entries(source.notes)) {
+          if (!entry || typeof entry !== 'object' || Array.isArray(entry)) continue;
+          const text = cleanNoteText(entry.text);
+          const updatedAt = entry.updatedAt;
+          if (text && typeof updatedAt === 'number' && Number.isFinite(updatedAt) && updatedAt >= 0) {
+            noteEntries.push([sessionId, { text, updatedAt }]);
+          }
+        }
+      }
+      const pendingEntries = [];
+      if (source.pending && typeof source.pending === 'object' && !Array.isArray(source.pending)) {
+        for (const [sessionId, entry] of Object.entries(source.pending)) {
+          if (!entry || typeof entry !== 'object' || Array.isArray(entry)) continue;
+          const markedAt = entry.markedAt;
+          if (typeof markedAt === 'number' && Number.isFinite(markedAt) && markedAt >= 0) {
+            pendingEntries.push([sessionId, { markedAt }]);
+          }
+        }
+      }
+      const tags = Object.fromEntries(tagEntries);
+      const notes = Object.fromEntries(noteEntries);
+      const pending = Object.fromEntries(pendingEntries);
       const views = Array.isArray(source.views)
         ? source.views.filter(view => view && typeof view.id === 'string'
           && typeof view.name === 'string').map(view => ({
@@ -1199,7 +1589,7 @@ window.__ModuleLoader__.load({
         ? source.trash.filter(entry => entry && typeof entry.id === 'string'
           && typeof entry.sessionId === 'string')
         : [];
-      return { tags, views, trash };
+      return { tags, views, trash, notes, pending };
     }
 
     function csvCell(value) {
@@ -1684,8 +2074,47 @@ window.__ModuleLoader__.load({
       return 'idle';
     }
 
+    function attentionKind(row) {
+      if (!row || row.archived) return null;
+      if (row.pending) return 'waiting';
+      if (row.failed) return 'failed';
+      if (row.unread) return 'unread';
+      return null;
+    }
+
+    function isPendingRow(row) {
+      return Boolean(row) && !row.archived
+        && (Boolean(row.markedPending) || attentionKind(row) !== null);
+    }
+
+    function pendingCenterGroups(rows) {
+      const attention = [];
+      const followUps = [];
+      for (const row of rows || []) {
+        if (!row || row.archived) continue;
+        if (row.markedPending) followUps.push(row);
+        else if (attentionKind(row) !== null) attention.push(row);
+      }
+      const updatedDesc = (left, right) => (
+        (Number(right.s && right.s.updatedAt) || 0) - (Number(left.s && left.s.updatedAt) || 0)
+      );
+      followUps.sort((left, right) => (
+        (Number(right.pendingMarkedAt) || 0) - (Number(left.pendingMarkedAt) || 0)
+        || updatedDesc(left, right)
+        || String(left.title || '').localeCompare(String(right.title || ''))
+      ));
+      const severity = row => ({ waiting: 0, failed: 1, unread: 2 }[attentionKind(row)] ?? 9);
+      attention.sort((left, right) => (
+        severity(left) - severity(right)
+        || updatedDesc(left, right)
+        || String(left.title || '').localeCompare(String(right.title || ''))
+      ));
+      return { attention, followUps };
+    }
+
     function matchesFilter(row, filter) {
       if (filter === 'active') return !row.archived;
+      if (filter === 'pending') return isPendingRow(row);
       if (filter === 'pinned') return row.pinned && !row.archived;
       if (filter === 'running') return row.running && !row.archived;
       if (filter === 'archived') return row.archived;
@@ -2053,6 +2482,11 @@ window.__ModuleLoader__.load({
       Pencil: props => h(Stroke, props,
         h('path', { d: 'm4.5 19.5.8-3.7L15.8 5.2a1.8 1.8 0 0 1 2.6 0l.4.4a1.8 1.8 0 0 1 0 2.6L8.2 18.8l-3.7.7Z' }),
         h('path', { d: 'm14.3 6.7 3 3' })),
+      Flag: props => h(Stroke, props,
+        h('path', { d: 'M6.2 20V4.8 M6.2 5.2c3.6-2.1 6.1 1.7 11.6-.4v7.7c-5.5 2.1-8-1.7-11.6.4' })),
+      Note: props => h(Stroke, props,
+        h('path', { d: 'M6.2 4.8h11.6a1.8 1.8 0 0 1 1.8 1.8v10.8a1.8 1.8 0 0 1-1.8 1.8H6.2a1.8 1.8 0 0 1-1.8-1.8V6.6a1.8 1.8 0 0 1 1.8-1.8Z' }),
+        h('path', { d: 'M8 9.2h8 M8 12.4h8 M8 15.6h4.8' })),
       Fork: props => h(Stroke, props,
         h('path', { d: 'M6 5.2v13.6 M6 12c0-3 2.4-5.4 6-5.4h6 M15 3.6l3 3-3 3' })),
       Trash: props => h(Stroke, props,
@@ -2996,6 +3430,257 @@ window.__ModuleLoader__.load({
       error ? h('p', { className: 'atlas-tags-error', role: 'alert' }, error) : null);
     }
 
+    function NoteEditor({ t, locale, now, note, onSave, disabled }) {
+      const savedText = note && typeof note.text === 'string' ? note.text : '';
+      const [draft, setDraft] = useState(savedText);
+      const [busy, setBusy] = useState(null);
+      const [error, setError] = useState(null);
+      useEffect(() => {
+        setDraft(savedText);
+        setError(null);
+      }, [savedText, note && note.updatedAt]);
+
+      const cleaned = cleanNoteText(draft);
+      const locked = Boolean(busy) || disabled;
+      const invalid = cleaned === null;
+      const unchanged = cleaned !== null && cleaned === savedText;
+      const shownError = error || (invalid ? t('notes.invalid') : null);
+
+      async function runAction(mode, task) {
+        if (locked) return;
+        setBusy(mode);
+        setError(null);
+        try {
+          await task();
+        } catch (failure) {
+          setError(readableFailure(failure, t));
+        } finally {
+          setBusy(null);
+        }
+      }
+
+      async function save() {
+        if (locked) return;
+        if (cleaned === null) {
+          setError(t('notes.invalid'));
+          return;
+        }
+        if (unchanged) return;
+        await runAction('save', async () => {
+          await onSave(cleaned);
+          setDraft(cleaned);
+        });
+      }
+
+      async function remove() {
+        if (locked || !note) return;
+        await runAction('delete', async () => {
+          await onSave('');
+          setDraft('');
+        });
+      }
+
+      return h('section', {
+        className: 'atlas-inspector-section atlas-note-section',
+        'aria-label': t('notes.section'),
+      },
+      h('div', { className: 'atlas-note-head' },
+        h('h3', { className: 'atlas-section-title' }, t('notes.section')),
+        note && note.updatedAt
+          ? h('span', { className: 'atlas-note-updated' },
+            t('notes.updatedAt', { time: formatRelative(note.updatedAt, now, locale) }))
+          : null),
+      h('textarea', {
+        className: 'atlas-input atlas-note-input',
+        value: draft,
+        rows: 3,
+        maxLength: MAX_NOTE_LENGTH,
+        placeholder: t('notes.placeholder'),
+        'aria-label': t('notes.label'),
+        disabled: locked,
+        spellCheck: true,
+        onChange: (event) => {
+          setDraft(event.target.value);
+          if (error) setError(null);
+        },
+        onKeyDown: (event) => {
+          if (event.key !== 'Enter' || !(event.metaKey || event.ctrlKey)) return;
+          if (event.nativeEvent && event.nativeEvent.isComposing) return;
+          event.preventDefault();
+          save();
+        },
+      }),
+      h('div', { className: 'atlas-note-foot' },
+        h('span', { className: 'atlas-note-count' },
+          t('notes.counter', { count: draft.length, max: MAX_NOTE_LENGTH })),
+        h('div', { className: 'atlas-note-actions' },
+          note ? h(Button, {
+            variant: 'ghost',
+            size: 'sm',
+            icon: Icon.Trash,
+            disabled: locked,
+            busy: busy === 'delete',
+            onClick: remove,
+          }, t('notes.delete')) : null,
+          h(Button, {
+            variant: 'secondary',
+            size: 'sm',
+            icon: Icon.Check,
+            disabled: locked || invalid || unchanged,
+            busy: busy === 'save',
+            onClick: save,
+          }, busy === 'save' ? t('notes.saving') : t('notes.save')))),
+      shownError ? h('p', { className: 'atlas-note-error', role: 'alert' }, shownError) : null);
+    }
+
+    function PendingCenterDialog({
+      t, locale, now, attention, followUps, busyIds, onInspect, onOpen, onComplete, onClose,
+    }) {
+      const boxRef = useRef(null);
+      const closeRef = useRef(null);
+      const returnFocusRef = useRef(null);
+      const titleId = useId();
+      const descriptionId = useId();
+      useFocusTrap(boxRef, true, onClose);
+      useEffect(() => {
+        returnFocusRef.current = document.activeElement;
+        const target = closeRef.current;
+        if (target && typeof target.focus === 'function') {
+          try {
+            target.focus({ preventScroll: true });
+          } catch (_) {
+            target.focus();
+          }
+        }
+        return () => {
+          const previous = returnFocusRef.current;
+          if (previous && previous.isConnected && typeof previous.focus === 'function') {
+            try {
+              previous.focus({ preventScroll: true });
+            } catch (_) {
+              previous.focus();
+            }
+          }
+        };
+      }, []);
+
+      const total = attention.length + followUps.length;
+      const renderItem = (row, kind) => {
+        const attentionState = attentionKind(row);
+        const workspaceLabel = row.workspaceTitle || t('rail.unfiled');
+        const markedAt = Number(row.pendingMarkedAt) || 0;
+        const relative = formatRelative(row.s && row.s.updatedAt, now, locale);
+        const note = noteTextOf(row);
+        const busy = busyIds && typeof busyIds.has === 'function' && busyIds.has(row.id);
+        return h('div', {
+          key: row.id,
+          className: 'atlas-pending-item',
+          role: 'group',
+          'aria-label': row.title,
+        },
+        h('div', { className: 'atlas-pending-main' },
+          h('div', { className: 'atlas-pending-titleline' },
+            h(StatusDot, { state: statusOf(row) }),
+            h('strong', { className: 'atlas-pending-item-title' }, row.title),
+            attentionState
+              ? h('span', { className: `atlas-row-state is-${attentionState}` }, t('status.' + attentionState))
+              : null),
+          h('div', { className: 'atlas-pending-meta' },
+            h('span', null, workspaceLabel),
+            h('span', { className: 'atlas-meta-sep', 'aria-hidden': 'true' }, '·'),
+            h('span', null, relative),
+            kind === 'followUps' && markedAt > 0
+              ? h(Fragment, null,
+                h('span', { className: 'atlas-meta-sep', 'aria-hidden': 'true' }, '·'),
+                h('span', null, t('pending.markedAt', {
+                  time: formatRelative(markedAt, now, locale),
+                })))
+              : null),
+          note
+            ? h('p', { className: 'atlas-pending-note', title: note }, note)
+            : null),
+        h('div', { className: 'atlas-pending-actions' },
+          kind === 'followUps'
+            ? h(Button, {
+              variant: 'secondary',
+              size: 'sm',
+              icon: Icon.Check,
+              'aria-label': t('pending.completeLabel', { title: row.title }),
+              disabled: busy,
+              busy,
+              onClick: () => onComplete(row),
+            }, t('pending.complete'))
+            : null,
+          h(Button, {
+            variant: 'secondary',
+            size: 'sm',
+            'aria-label': t('pending.inspectLabel', { title: row.title }),
+            onClick: () => onInspect(row),
+          }, t('pending.inspect')),
+          h(Button, {
+            variant: 'primary',
+            size: 'sm',
+            icon: Icon.ArrowUpRight,
+            'aria-label': t('pending.openLabel', { title: row.title }),
+            onClick: () => onOpen(row),
+          }, t('pending.open'))));
+      };
+
+      return h('div', {
+        className: 'atlas-overlay',
+        onPointerDown: (event) => {
+          if (event.target === event.currentTarget) onClose();
+        },
+      },
+      h('div', {
+        className: 'atlas-dialog atlas-pending-dialog',
+        role: 'dialog',
+        'aria-modal': 'true',
+        'aria-labelledby': titleId,
+        'aria-describedby': descriptionId,
+        ref: boxRef,
+        tabIndex: -1,
+      },
+      h('div', { className: 'atlas-dialog-head' },
+        h('h2', { id: titleId, className: 'atlas-dialog-title' }, t('pending.centerTitle')),
+        h(IconButton, {
+          ref: closeRef,
+          icon: Icon.Close,
+          label: t('pending.close'),
+          onClick: onClose,
+        })),
+      h('p', { id: descriptionId, className: 'atlas-dialog-desc' }, t('pending.centerDescription')),
+      h('div', { className: 'atlas-pending-body' },
+        total === 0
+          ? h('div', { className: 'atlas-trash-empty' },
+            h('strong', null, t('pending.emptyTitle')),
+            h('span', null, t('pending.emptyBody')))
+          : null,
+        attention.length > 0
+          ? h('section', { className: 'atlas-pending-group', 'aria-label': t('pending.groupAttention') },
+            h('div', { className: 'atlas-pending-group-head' },
+              h('div', { className: 'atlas-pending-group-text' },
+                h('h3', { className: 'atlas-pending-group-title' }, t('pending.groupAttention')),
+                h('p', { className: 'atlas-pending-group-hint' }, t('pending.groupAttentionHint'))),
+              h('span', { className: 'atlas-pending-count' }, attention.length)),
+            attention.map(row => renderItem(row, 'attention')))
+          : null,
+        followUps.length > 0
+          ? h('section', { className: 'atlas-pending-group', 'aria-label': t('pending.groupFollowUps') },
+            h('div', { className: 'atlas-pending-group-head' },
+              h('div', { className: 'atlas-pending-group-text' },
+                h('h3', { className: 'atlas-pending-group-title' }, t('pending.groupFollowUps')),
+                h('p', { className: 'atlas-pending-group-hint' }, t('pending.groupFollowUpsHint'))),
+              h('span', { className: 'atlas-pending-count' }, followUps.length)),
+            followUps.map(row => renderItem(row, 'followUps')))
+          : null),
+      h('div', { className: 'atlas-dialog-actions atlas-trash-foot' },
+        h(Button, {
+          variant: 'secondary',
+          onClick: onClose,
+        }, t('pending.close')))));
+    }
+
     function TrashDialog({ t, locale, entries, busy, onRestore, onPurge, onEmpty, onClose }) {
       const boxRef = useRef(null);
       const closeRef = useRef(null);
@@ -3325,12 +4010,25 @@ window.__ModuleLoader__.load({
       h('span', { className: 'atlas-row-titleline' },
         h(StatusDot, { state: status }),
         h('span', { className: 'atlas-row-title' }, row.title),
+        row.markedPending
+          ? h('span', { className: 'atlas-row-pending', title: t('pending.badge') },
+            h(Icon.Flag, { size: 10 }),
+            h('span', null, t('pending.badge')))
+          : null,
         row.tags && row.tags.length > 0
           ? h('span', { className: 'atlas-row-tags' },
             row.tags.slice(0, 2).map(tag => h('span', { key: tag, className: 'atlas-row-tag' }, tag)),
             row.tags.length > 2
               ? h('span', { className: 'atlas-row-tag is-more' }, `+${row.tags.length - 2}`)
               : null)
+          : null,
+        row.note && row.note.text
+          ? h('span', {
+            className: 'atlas-row-note',
+            title: t('notes.rowHint', { text: row.note.text }),
+            'aria-label': t('notes.rowHint', { text: row.note.text }),
+            role: 'img',
+          }, h(Icon.Note, { size: 12 }))
           : null,
         row.pinned ? h(Icon.Pin, { size: 12, className: 'atlas-row-pin' }) : null,
         row.migration ? h('span', { className: 'atlas-row-flag' }, t('tag.migration')) : null),
@@ -3518,7 +4216,7 @@ window.__ModuleLoader__.load({
         row, t, locale, now, pending, systemBusy, showClose, closeRef, onClose,
         onOpen, onRename, onFork, onCopyId, onPin, onArchive, onRestore, onDelete,
         onTrash, onExport, onViewCollection, canViewCollection, usageLoad, customPrices,
-        tags, onAddTag, onRemoveTag,
+        tags, onAddTag, onRemoveTag, note, onTogglePending, onSaveNote,
       } = props;
       const status = statusOf(row);
       const relative = formatRelative(row.s.updatedAt, now, locale);
@@ -3534,6 +4232,7 @@ window.__ModuleLoader__.load({
         h('div', { className: 'atlas-tags' },
           h(StatusTag, { state: status, t }),
           row.pinned ? h(Tag, { icon: Icon.Pin, tone: 'accent' }, t('tag.pinned')) : null,
+          row.markedPending ? h(Tag, { icon: Icon.Flag, tone: 'warning' }, t('pending.badge')) : null,
           row.migration ? h(Tag, { tone: 'warning' }, t('tag.migration')) : null),
         row.archived
           ? h(Button, {
@@ -3592,6 +4291,38 @@ window.__ModuleLoader__.load({
           tags: tags || [],
           onAdd: onAddTag,
           onRemove: onRemoveTag,
+          disabled: busy,
+        }),
+        h('section', {
+          className: 'atlas-inspector-section atlas-followup-section',
+          'aria-label': t('pending.section'),
+        },
+        h('h3', { className: 'atlas-section-title' }, t('pending.section')),
+        row.markedPending && row.pendingMarkedAt > 0
+          ? h('p', { className: 'atlas-followup-marked' },
+            h(Icon.Flag, { size: 12 }),
+            h('span', null, t('pending.markedAt', {
+              time: formatRelative(row.pendingMarkedAt, now, locale),
+            })))
+          : null,
+        h(Button, {
+          variant: 'secondary',
+          size: 'sm',
+          icon: Icon.Flag,
+          className: cx('atlas-followup-toggle', row.markedPending ? 'is-active' : ''),
+          disabled: busy || row.archived,
+          onClick: onTogglePending,
+        }, row.markedPending ? t('pending.markDone') : t('pending.mark')),
+        row.archived
+          ? h('p', { className: 'atlas-followup-hint' }, t('pending.archivedHint'))
+          : null),
+        h(NoteEditor, {
+          key: row.id + ':note',
+          t,
+          locale,
+          now,
+          note: note || null,
+          onSave: onSaveNote,
           disabled: busy,
         }),
         h('section', { className: 'atlas-inspector-section' },
@@ -3765,6 +4496,8 @@ window.__ModuleLoader__.load({
       const rootRef = useRef(null);
       const listRef = useRef(null);
       const searchRef = useRef(null);
+      const searchWrapRef = useRef(null);
+      const quickFocusGuardRef = useRef(false);
       const inspectorRef = useRef(null);
       const closeButtonRef = useRef(null);
       const drawerTriggerRef = useRef(null);
@@ -3782,6 +4515,9 @@ window.__ModuleLoader__.load({
       const [filter, setFilter] = useState('all');
       const [sort, setSort] = useState('recent');
       const [query, setQuery] = useState('');
+      const [quickOpen, setQuickOpen] = useState(false);
+      const [quickActive, setQuickActive] = useState(0);
+      const [recentSearches, setRecentSearches] = useState(() => []);
       const [checked, setChecked] = useState(() => new Set());
       const [inspectedId, setInspectedId] = useState(null);
       const [detailOpen, setDetailOpen] = useState(false);
@@ -3799,6 +4535,8 @@ window.__ModuleLoader__.load({
       const [pricing, setPricing] = useState(() => createDefaultPriceConfig());
       const [pricingReady, setPricingReady] = useState(false);
       const [tagsBySession, setTagsBySession] = useState(() => ({}));
+      const [notesBySession, setNotesBySession] = useState(() => ({}));
+      const [pendingBySession, setPendingBySession] = useState(() => ({}));
       const [views, setViews] = useState(() => []);
       const [selectedViewId, setSelectedViewId] = useState('');
       const [trashEntries, setTrashEntries] = useState(() => []);
@@ -3871,6 +4609,9 @@ window.__ModuleLoader__.load({
             preset: typeof presetRaw === 'string' ? presetRaw : null,
             usage,
             tags: tagsBySession[id] || [],
+            note: notesBySession[id] || null,
+            markedPending: Boolean(pendingBySession[id]),
+            pendingMarkedAt: pendingBySession[id] ? Number(pendingBySession[id].markedAt) || 0 : 0,
             shortId: shortSessionId(id),
             migration: summary.formatStatus === 'migration-required',
           });
@@ -3878,7 +4619,8 @@ window.__ModuleLoader__.load({
         return output;
       }, [
         sessionState, statusMap, membership, workspaceById, usageFallback,
-        wsState.pinnedSessionIds, wsState.archivedSessionIds, pricingTable, tagsBySession,
+        wsState.pinnedSessionIds, wsState.archivedSessionIds, pricingTable,
+        tagsBySession, notesBySession, pendingBySession,
       ]);
 
       const rowsById = useMemo(() => {
@@ -3912,16 +4654,18 @@ window.__ModuleLoader__.load({
         return grouped.get(normalizedScope) || [];
       }, [normalizedScope, rows, grouped]);
 
-      const tokens = useMemo(() => queryTokens(query), [query]);
-      const rawTokens = useMemo(() => query.trim().split(/\s+/).filter(Boolean), [query]);
+      const parsedQuery = useMemo(() => parseQuickSearch(query), [query]);
+      const rawTokens = parsedQuery.free;
       const advancedRows = useMemo(
-        () => scopeRows.filter(row => matchesAdvancedFilters(row, advanced)),
-        [scopeRows, advanced],
+        () => scopeRows.filter(row => matchesAdvancedFilters(row, advanced, now)),
+        [scopeRows, advanced, now],
       );
 
       const queryRows = useMemo(() => (
-        tokens.length === 0 ? advancedRows : advancedRows.filter(row => rowMatches(row, tokens, workspaceById))
-      ), [advancedRows, tokens, workspaceById]);
+        !parsedQuery.active
+          ? advancedRows
+          : advancedRows.filter(row => rowMatchesParsedQuery(row, parsedQuery, workspaceById))
+      ), [advancedRows, parsedQuery, workspaceById]);
 
       const scopeFilteredRows = useMemo(
         () => advancedRows.filter(row => matchesFilter(row, filter)),
@@ -3933,9 +4677,12 @@ window.__ModuleLoader__.load({
       );
 
       const chipCounts = useMemo(() => {
-        const counts = { all: queryRows.length, active: 0, pinned: 0, running: 0, archived: 0 };
+        const counts = {
+          all: queryRows.length, active: 0, pending: 0, pinned: 0, running: 0, archived: 0,
+        };
         for (const row of queryRows) {
           if (!row.archived) counts.active += 1;
+          if (isPendingRow(row)) counts.pending += 1;
           if (row.pinned && !row.archived) counts.pinned += 1;
           if (row.running && !row.archived) counts.running += 1;
           if (row.archived) counts.archived += 1;
@@ -3955,6 +4702,10 @@ window.__ModuleLoader__.load({
 
       const visibleRows = sortedRows;
       const visibleIds = useMemo(() => new Set(visibleRows.map(row => row.id)), [visibleRows]);
+      const pendingCount = useMemo(
+        () => rows.reduce((count, row) => count + (isPendingRow(row) ? 1 : 0), 0),
+        [rows],
+      );
       const limitedRows = visibleRows.slice(0, listLimit);
       const checkedRows = useMemo(
         () => visibleRows.filter(row => checked.has(row.id)),
@@ -3976,6 +4727,25 @@ window.__ModuleLoader__.load({
         }
         return [...byLower.values()].sort((left, right) => collator.compare(left, right));
       }, [rows, advanced.tags, collator]);
+      const quickTagOptions = useMemo(() => {
+        const counts = new Map();
+        for (const row of rows) {
+          for (const tag of row.tags || []) {
+            const lower = String(tag).toLowerCase();
+            const existing = counts.get(lower);
+            if (existing) existing.count += 1;
+            else counts.set(lower, { name: tag, count: 1 });
+          }
+        }
+        return [...counts.values()]
+          .sort((left, right) => (
+            right.count - left.count
+            || collator.compare(left.name, right.name)
+            || (left.name < right.name ? -1 : left.name > right.name ? 1 : 0)
+          ))
+          .slice(0, 4)
+          .map(entry => entry.name);
+      }, [rows, collator]);
       const modelOptions = useMemo(() => {
         const names = new Set();
         for (const row of rows) {
@@ -3993,6 +4763,7 @@ window.__ModuleLoader__.load({
         return [...names].sort((left, right) => collator.compare(left, right));
       }, [rows, advanced.preset, collator]);
       const advancedCount = countAdvancedFilters(advanced);
+      const filtersActive = parsedQuery.active || filter !== 'all' || advancedCount > 0;
       const minTokensNumber = String(advanced.minTokens).trim() === ''
         ? null
         : Number(advanced.minTokens);
@@ -4003,24 +4774,28 @@ window.__ModuleLoader__.load({
         && Number.isFinite(minTokensNumber) && Number.isFinite(maxTokensNumber)
         && minTokensNumber > maxTokensNumber;
 
-      const q = query.trim();
-      const contentPending = q.length >= 2 && (contentSearch.query !== q || contentSearch.status === 'loading');
-      const contentDone = q.length >= 2 && contentSearch.query === q && contentSearch.status === 'done';
-      const contentFailed = q.length >= 2 && contentSearch.query === q && contentSearch.status === 'error';
+      const searchText = parsedQuery.serverQuery;
+      const contentPending = searchText.length >= 2
+        && (contentSearch.query !== searchText || contentSearch.status === 'loading');
+      const contentDone = searchText.length >= 2
+        && contentSearch.query === searchText && contentSearch.status === 'done';
+      const contentFailed = searchText.length >= 2
+        && contentSearch.query === searchText && contentSearch.status === 'error';
       const contentHits = useMemo(() => {
         if (!contentDone) return [];
         const seen = new Set();
         const output = [];
+        const operatorQuery = { ...parsedQuery, free: [] };
         for (const hit of contentSearch.items) {
           if (!hit || typeof hit.sessionId !== 'string' || seen.has(hit.sessionId)) continue;
           if (!scopeFilteredIds.has(hit.sessionId) || visibleIds.has(hit.sessionId)) continue;
           const row = rowsById.get(hit.sessionId);
-          if (!row) continue;
+          if (!row || !rowMatchesParsedQuery(row, operatorQuery, workspaceById)) continue;
           seen.add(hit.sessionId);
           output.push({ row, snippet: typeof hit.snippet === 'string' ? hit.snippet : '' });
         }
         return output;
-      }, [contentDone, contentSearch.items, scopeFilteredIds, visibleIds, rowsById]);
+      }, [contentDone, contentSearch.items, scopeFilteredIds, visibleIds, rowsById, parsedQuery, workspaceById]);
 
       const metrics = useMemo(() => {
         let running = 0;
@@ -4034,9 +4809,9 @@ window.__ModuleLoader__.load({
         return { total: scopeRows.length, running, pinned, archived };
       }, [scopeRows]);
 
-      const scopeUsage = useMemo(
-        () => summarizeScopeUsage(scopeRows, locale),
-        [scopeRows, locale],
+      const resultUsage = useMemo(
+        () => summarizeScopeUsage(visibleRows, locale),
+        [visibleRows, locale],
       );
 
       const workspaceRows = selectedWorkspace ? (grouped.get(selectedWorkspace.workspaceId) || []) : [];
@@ -4049,13 +4824,19 @@ window.__ModuleLoader__.load({
       const allVisibleSelected = visibleRows.length > 0 && checkedRows.length === visibleRows.length;
       const someSelected = checkedRows.length > 0;
       const bulkMode = checkedRows.length > 0;
-      const showSearchEmpty = q.length > 0 && visibleRows.length === 0
+      const showSearchEmpty = parsedQuery.active && visibleRows.length === 0
         && contentHits.length === 0 && !contentPending && !contentFailed;
-      const showScopeEmpty = q.length === 0 && scopeRows.length === 0;
-      const showFilterEmpty = q.length === 0 && scopeRows.length > 0 && visibleRows.length === 0;
+      const showScopeEmpty = !parsedQuery.active && scopeRows.length === 0;
+      const showFilterEmpty = !parsedQuery.active && scopeRows.length > 0 && visibleRows.length === 0;
       const showEmpty = !loading && (showSearchEmpty || showScopeEmpty || showFilterEmpty);
-      const showContentSection = q.length >= 2 && (contentPending || contentFailed || contentHits.length > 0);
+      const showContentSection = searchText.length >= 2
+        && (contentPending || contentFailed || contentHits.length > 0);
       const contentLabelKey = visibleRows.length > 0 ? 'search.also' : 'search.found';
+      const quickResults = parsedQuery.active ? visibleRows.slice(0, 5) : [];
+      const safeQuickActive = quickResults.length > 0
+        ? Math.min(Math.max(quickActive, 0), quickResults.length - 1)
+        : 0;
+      const quickVisible = quickOpen && !operationLocked && dialog === null;
 
       // ------------------------------------------------------ usage projection
 
@@ -4087,9 +4868,9 @@ window.__ModuleLoader__.load({
         return () => { cancelled = true; };
       }, [loadPrices]);
 
-      // Tags, saved views, and the recycle bin live in the Host-owned state
-      // store. A missing route only disables these extras; the session list
-      // itself stays usable.
+      // Tags, notes, pending marks, saved views, and the recycle bin live in
+      // the Host-owned state store. A missing route only disables these
+      // extras; the session list itself stays usable.
       useEffect(() => {
         if (typeof loadData !== 'function') {
           setDataReady(true);
@@ -4108,6 +4889,11 @@ window.__ModuleLoader__.load({
         });
         return () => { cancelled = true; };
       }, [loadData]);
+
+      useEffect(() => {
+        const stored = loadRecentSearches();
+        if (stored.length > 0) setRecentSearches(stored);
+      }, []);
 
       // Sessions whose usage was cached before the usage projection was
       // registered have tokenUsage but no atlasUsage in their list summary. The
@@ -4260,7 +5046,7 @@ window.__ModuleLoader__.load({
       }, [narrow, detailOpen, checkedRows.length, visibleRows.length]);
 
       useEffect(() => {
-        const nextQuery = query.trim();
+        const nextQuery = searchText;
         if (nextQuery.length < 2) {
           setContentSearch(previous => (
             previous.status === 'idle' && previous.items.length === 0 && previous.query === ''
@@ -4295,7 +5081,48 @@ window.__ModuleLoader__.load({
           clearTimeout(timer);
           controller.abort();
         };
-      }, [query, searchSessions]);
+      }, [searchText, searchSessions]);
+
+      useEffect(() => {
+        if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') {
+          return undefined;
+        }
+        function handleShortcut(event) {
+          if (event.defaultPrevented || event.isComposing) return;
+          if (dialog !== null) return;
+          const target = event.target;
+          const tagName = target && typeof target.tagName === 'string'
+            ? target.tagName.toLowerCase()
+            : '';
+          const editable = tagName === 'input' || tagName === 'textarea'
+            || tagName === 'select' || Boolean(target && target.isContentEditable);
+          const key = typeof event.key === 'string' ? event.key.toLowerCase() : '';
+          const isK = key === 'k' && (event.metaKey || event.ctrlKey) && !event.altKey;
+          const isSlash = event.key === '/' && !event.metaKey && !event.ctrlKey && !event.altKey;
+          if (!isK && !isSlash) return;
+          if (isSlash && (editable || operationLocked)) return;
+          if (isK && operationLocked) return;
+          const active = typeof document !== 'undefined' ? document.activeElement : null;
+          const root = rootRef.current;
+          const inside = Boolean(root && active && root.contains(active));
+          const passive = !active || active === document.body;
+          if (!inside && !passive) return;
+          if (isK && editable && target !== searchRef.current) return;
+          event.preventDefault();
+          const input = searchRef.current;
+          if (!input) return;
+          try {
+            input.focus({ preventScroll: true });
+            if (typeof input.select === 'function') input.select();
+          } catch (_) {
+            try { input.focus(); } catch (__) { /* no search input */ }
+          }
+          setQuickOpen(true);
+          setQuickActive(0);
+        }
+        window.addEventListener('keydown', handleShortcut);
+        return () => window.removeEventListener('keydown', handleShortcut);
+      }, [dialog, operationLocked]);
 
       useEffect(() => {
         if (!toast) return undefined;
@@ -4305,6 +5132,10 @@ window.__ModuleLoader__.load({
         }, lifetime);
         return () => clearTimeout(timer);
       }, [toast]);
+
+      useEffect(() => {
+        if (dialog !== null) setQuickOpen(false);
+      }, [dialog]);
 
       useEffect(() => {
         if (dialog !== null || pendingFocusRef.current !== 'scope') return;
@@ -4359,6 +5190,8 @@ window.__ModuleLoader__.load({
       function applyDataState(value) {
         const next = clientStateFromHost(value);
         setTagsBySession(next.tags);
+        setNotesBySession(next.notes);
+        setPendingBySession(next.pending);
         setViews(next.views);
         setTrashEntries(next.trash);
       }
@@ -4379,6 +5212,54 @@ window.__ModuleLoader__.load({
         const value = await actions.updateTags(updates);
         if (value && value.state) applyDataState(value.state);
         return value;
+      }
+
+      async function updatePendingMarks(updates) {
+        if (typeof actions.updatePending !== 'function') throw localizedFailure(t('error.dataUnavailable'));
+        const value = await actions.updatePending(updates);
+        if (value && value.state) applyDataState(value.state);
+        return value;
+      }
+
+      async function runPendingUpdate(row, pending, successKey) {
+        if (!row || pendingIds.has(row.id) || operationLocked) return;
+        setPendingFlag(row.id, true);
+        try {
+          await updatePendingMarks([{ sessionId: row.id, pending }]);
+          notify('success', t(successKey), row.title);
+        } catch (failure) {
+          notify('error', t('toast.actionFailed'), readableFailure(failure, t));
+        } finally {
+          setPendingFlag(row.id, false);
+        }
+      }
+
+      async function toggleRowPending(row) {
+        if (!row || row.archived) return;
+        await runPendingUpdate(
+          row,
+          !row.markedPending,
+          row.markedPending ? 'pending.unmarkedToast' : 'pending.markedToast',
+        );
+      }
+
+      async function completePendingRow(row) {
+        await runPendingUpdate(row, false, 'pending.completed');
+      }
+
+      async function saveNoteForRow(row, text) {
+        if (!row) return;
+        if (typeof actions.updateNote !== 'function') throw localizedFailure(t('error.dataUnavailable'));
+        const clean = cleanNoteText(text);
+        if (clean === null) throw localizedFailure(t('notes.invalid'));
+        try {
+          const value = await actions.updateNote(row.id, clean);
+          if (value && value.state) applyDataState(value.state);
+          notify('success', clean ? t('notes.saved') : t('notes.deleted'));
+        } catch (failure) {
+          if (failure && failure.atlasLocalized) throw failure;
+          throw localizedFailure(describeError(failure, t));
+        }
       }
 
       async function addTagsToSessions(sessionIds, raw) {
@@ -4434,6 +5315,8 @@ window.__ModuleLoader__.load({
         setAdvanced(next.advanced);
         setChecked(new Set());
         setListLimit(LIST_BATCH);
+        setQuickOpen(false);
+        setQuickActive(0);
       }
 
       async function saveViewWithName(name) {
@@ -4780,19 +5663,98 @@ window.__ModuleLoader__.load({
       function changeQuery(nextQuery) {
         if (operationLocked) return;
         setQuery(nextQuery);
+        setQuickActive(0);
         setChecked(previous => (previous.size > 0 ? new Set() : previous));
       }
 
       function clearQueryAndFocus() {
         changeQuery('');
-        if (searchRef.current) searchRef.current.focus();
+        setQuickOpen(true);
+        setQuickActive(0);
+        if (searchRef.current) {
+          try { searchRef.current.focus({ preventScroll: true }); } catch (_) { searchRef.current.focus(); }
+        }
       }
 
       function searchEverywhere() {
         if (operationLocked) return;
         setScope('all');
         setFilter('all');
+        setQuickOpen(false);
         setChecked(previous => (previous.size > 0 ? new Set() : previous));
+      }
+
+      function rememberSearch(raw) {
+        const next = pushRecentSearch(recentSearches, raw);
+        setRecentSearches(next);
+        saveRecentSearches(next);
+      }
+
+      function refocusSearchSilently() {
+        const input = searchRef.current;
+        if (!input || typeof input.focus !== 'function') return;
+        quickFocusGuardRef.current = true;
+        try {
+          input.focus({ preventScroll: true });
+        } catch (_) {
+          try { input.focus(); } catch (__) { /* no search input */ }
+        }
+        if (typeof setTimeout === 'function') {
+          setTimeout(() => { quickFocusGuardRef.current = false; }, 0);
+        } else {
+          quickFocusGuardRef.current = false;
+        }
+      }
+
+      function clearRecentSearchHistory() {
+        setRecentSearches([]);
+        saveRecentSearches([]);
+      }
+
+      function applyRecentSearch(term) {
+        if (operationLocked) return;
+        changeQuery(term);
+        rememberSearch(term);
+        setQuickOpen(false);
+        refocusSearchSilently();
+      }
+
+      function applyQuickOperator(operator) {
+        if (operationLocked) return;
+        const next = appendQuickOperator(query, operator);
+        changeQuery(next);
+        rememberSearch(next);
+        setQuickOpen(false);
+        refocusSearchSilently();
+      }
+
+      function chooseQuickResult(row, openConversation) {
+        if (!row || operationLocked) return;
+        rememberSearch(query);
+        setQuickOpen(false);
+        if (openConversation) {
+          if (!row.archived) actions.openSession(row.id);
+        } else {
+          inspectRow(row, null);
+          refocusSearchSilently();
+        }
+      }
+
+      function jumpToPendingRow(row) {
+        if (!row) return;
+        setDialog(null);
+        setScope('all');
+        setFilter('pending');
+        setSort('recent');
+        setQuery('');
+        setAdvanced(emptyAdvancedFilters());
+        setSelectedViewId('');
+        setChecked(new Set());
+        setListLimit(LIST_BATCH);
+        setQuickOpen(false);
+        setQuickActive(0);
+        setInspectedId(row.id);
+        if (narrow) setDetailOpen(true);
       }
 
       // ---------------------------------------------------------- session actions
@@ -5175,8 +6137,8 @@ window.__ModuleLoader__.load({
 
       let canSearchEverywhere = false;
       if (showSearchEmpty && (normalizedScope !== 'all' || filter !== 'all')) {
-        const metadataMatch = tokens.length > 0
-          && rows.some(row => rowMatches(row, tokens, workspaceById));
+        const metadataMatch = parsedQuery.active
+          && rows.some(row => rowMatchesParsedQuery(row, parsedQuery, workspaceById));
         const contentMatch = contentDone && contentSearch.items.some(hit => (
           hit && typeof hit.sessionId === 'string' && rowsById.has(hit.sessionId)
         ));
@@ -5294,6 +6256,23 @@ window.__ModuleLoader__.load({
           count: exportRows.length,
           onExport: format => exportRowsFor(exportRows, format),
           onCancel: () => setDialog(null),
+        });
+      } else if (dialog && dialog.type === 'pending') {
+        const groups = pendingCenterGroups(rows);
+        dialogNode = h(PendingCenterDialog, {
+          t,
+          locale,
+          now,
+          attention: groups.attention,
+          followUps: groups.followUps,
+          busyIds: pendingIds,
+          onInspect: jumpToPendingRow,
+          onOpen: row => {
+            setDialog(null);
+            if (!row.archived) actions.openSession(row.id);
+          },
+          onComplete: row => { void completePendingRow(row); },
+          onClose: () => setDialog(null),
         });
       } else if (dialog && dialog.type === 'trash') {
         dialogNode = h(TrashDialog, {
@@ -5629,12 +6608,155 @@ window.__ModuleLoader__.load({
           })));
       }
 
+      const isMacPlatform = typeof navigator !== 'undefined'
+        && /mac|iphone|ipad|ipod/i.test(`${navigator.platform || ''} ${navigator.userAgent || ''}`);
+      const shortcutMod = isMacPlatform ? '⌘' : 'Ctrl';
+      const shortcutKey = isMacPlatform ? '⌘K' : 'Ctrl K';
+      const quickFilterSuggestions = [
+        { key: 'quick.pending', operator: 'is:pending' },
+        { key: 'quick.noted', operator: 'is:noted' },
+        { key: 'quick.running', operator: 'is:running' },
+        { key: 'quick.archived', operator: 'is:archived' },
+      ];
+      const quickFilterChips = (withState) => quickFilterSuggestions.map(item => {
+        const active = withState && parsedQuery.flags.includes(item.operator.slice('is:'.length));
+        return h('button', {
+          key: item.operator,
+          type: 'button',
+          className: cx('atlas-quick-chip', active ? 'is-active' : ''),
+          'aria-pressed': withState ? active : undefined,
+          disabled: withState ? active : undefined,
+          onClick: () => applyQuickOperator(item.operator),
+        }, t(item.key));
+      });
+      const quickTagChips = (withState) => quickTagOptions.map(tag => {
+        const active = withState
+          && parsedQuery.tags.some(value => value.toLowerCase() === tag.toLowerCase());
+        const operator = formatSearchFilter('tag', tag);
+        return h('button', {
+          key: 'tag-suggest:' + tag,
+          type: 'button',
+          className: cx('atlas-quick-chip', 'is-tag', active ? 'is-active' : ''),
+          'aria-pressed': withState ? active : undefined,
+          disabled: withState ? active : undefined,
+          title: operator,
+          onClick: () => applyQuickOperator(operator),
+        }, `#${tag}`);
+      });
+      const quickPanel = quickVisible
+        ? h('div', {
+          id: 'atlas-quick-panel',
+          className: 'atlas-quick-panel',
+          role: parsedQuery.active && quickResults.length > 0 ? undefined : 'dialog',
+          'aria-label': t('quick.label'),
+          onMouseDown: event => {
+            const target = event.target;
+            if (target && typeof target.closest === 'function' && target.closest('button')) {
+              event.preventDefault();
+            }
+          },
+        },
+        parsedQuery.active
+          ? h(Fragment, null,
+            h('div', { className: 'atlas-quick-section-head' },
+              h('span', { className: 'atlas-quick-section-title' }, t('quick.results')),
+              quickResults.length > 0
+                ? h('span', { className: 'atlas-quick-count' },
+                  `${safeQuickActive + 1} / ${quickResults.length}`)
+                : null),
+            quickResults.length > 0
+              ? h('div', {
+                id: 'atlas-quick-results',
+                className: 'atlas-quick-results',
+                role: 'listbox',
+                'aria-label': t('quick.results'),
+              }, quickResults.map((row, index) => {
+                const metaParts = [row.workspaceTitle || t('rail.unfiled')];
+                if (row.markedPending) metaParts.push(t('pending.badge'));
+                if (row.note && row.note.text) metaParts.push(t('quick.noted'));
+                return h('button', {
+                  key: row.id,
+                  id: `atlas-quick-opt-${row.id}`,
+                  type: 'button',
+                  role: 'option',
+                  'aria-selected': index === safeQuickActive,
+                  tabIndex: -1,
+                  className: cx('atlas-quick-result', index === safeQuickActive ? 'is-active' : ''),
+                  onMouseEnter: () => {
+                    if (quickActive !== index) setQuickActive(index);
+                  },
+                  onClick: () => chooseQuickResult(row, false),
+                },
+                h(StatusDot, { state: statusOf(row) }),
+                h('span', { className: 'atlas-quick-result-main' },
+                  h('span', { className: 'atlas-quick-result-title' }, row.title),
+                  h('span', { className: 'atlas-quick-result-meta' }, metaParts.join(' · '))),
+                row.archived
+                  ? h('span', { className: 'atlas-quick-result-flag' }, t('status.archived'))
+                  : null);
+              }))
+              : h('p', { className: 'atlas-quick-empty', role: 'status' }, t('quick.noMatches')),
+            h('div', { className: 'atlas-quick-section atlas-quick-refine' },
+              h('div', { className: 'atlas-quick-section-title' }, t('quick.filters')),
+              h('div', { className: 'atlas-quick-chips' },
+                quickFilterChips(true),
+                quickTagChips(true))),
+            h('div', { className: 'atlas-quick-foot' }, t('quick.hint', { mod: shortcutMod })))
+          : h(Fragment, null,
+            h('div', { className: 'atlas-quick-section' },
+              h('div', { className: 'atlas-quick-section-title' }, t('quick.filters')),
+              h('div', { className: 'atlas-quick-chips' }, quickFilterChips(false))),
+            quickTagOptions.length > 0
+              ? h('div', { className: 'atlas-quick-section' },
+                h('div', { className: 'atlas-quick-section-title' }, t('quick.tags')),
+                h('div', { className: 'atlas-quick-chips' }, quickTagChips(false)))
+              : null,
+            recentSearches.length > 0
+              ? h('div', { className: 'atlas-quick-section' },
+                h('div', { className: 'atlas-quick-section-head' },
+                  h('span', { className: 'atlas-quick-section-title' }, t('quick.recent')),
+                  h('button', {
+                    type: 'button',
+                    className: 'atlas-quick-clear',
+                    onClick: clearRecentSearchHistory,
+                  }, t('quick.clearRecent'))),
+                h('div', { className: 'atlas-quick-recent' },
+                  recentSearches.map(term => h('button', {
+                    key: term,
+                    type: 'button',
+                    className: 'atlas-quick-recent-item',
+                    onClick: () => applyRecentSearch(term),
+                  },
+                  h(Icon.History, { size: 12 }),
+                  h('span', null, term)))))
+              : null,
+            h('p', { className: 'atlas-quick-tip' }, t('quick.tip'))))
+        : null;
+
       const topBar = h('header', { className: 'atlas-top' },
         h('div', { className: 'atlas-brand' },
           h(BrandMark, { size: 30 }),
           h('div', { className: 'atlas-brand-text' },
             h('span', { className: 'atlas-wordmark' }, t('nav.label')),
             h('span', { className: 'atlas-tagline' }, t('top.subtitle')))),
+        h('div', {
+          className: 'atlas-search-wrap',
+          ref: searchWrapRef,
+          onBlur: event => {
+            const wrap = searchWrapRef.current;
+            if (wrap && event.relatedTarget && wrap.contains(event.relatedTarget)) return;
+            setQuickOpen(false);
+            if (query.trim() !== '') rememberSearch(query);
+          },
+          onKeyDown: event => {
+            if (event.key !== 'Escape' || event.defaultPrevented) return;
+            if (!query && !quickOpen) return;
+            event.preventDefault();
+            event.stopPropagation();
+            if (query) changeQuery('');
+            setQuickOpen(false);
+          },
+        },
         h('div', { className: 'atlas-search' },
           h(Icon.Search, { size: 16, className: 'atlas-search-icon' }),
           h('input', {
@@ -5644,27 +6766,77 @@ window.__ModuleLoader__.load({
             value: query,
             placeholder: t('top.searchPlaceholder'),
             'aria-label': t('top.searchLabel'),
+            role: 'combobox',
+            'aria-expanded': quickVisible,
+            'aria-controls': quickVisible
+              ? (parsedQuery.active && quickResults.length > 0 ? 'atlas-quick-results' : 'atlas-quick-panel')
+              : undefined,
+            'aria-autocomplete': 'list',
+            'aria-activedescendant': quickVisible && parsedQuery.active && quickResults.length > 0
+              ? `atlas-quick-opt-${quickResults[safeQuickActive].id}`
+              : undefined,
             autoComplete: 'off',
             spellCheck: false,
             disabled: operationLocked,
-            onChange: event => changeQuery(event.target.value),
+            onFocus: () => {
+              if (operationLocked || quickFocusGuardRef.current) return;
+              setQuickOpen(true);
+              setQuickActive(0);
+            },
+            onClick: () => {
+              if (!operationLocked && !quickOpen) setQuickOpen(true);
+            },
+            onChange: event => {
+              changeQuery(event.target.value);
+              if (!quickOpen) setQuickOpen(true);
+            },
             onKeyDown: event => {
-              if (event.key === 'Escape' && query) {
+              if (event.nativeEvent && event.nativeEvent.isComposing) return;
+              if ((event.key === 'ArrowDown' || event.key === 'ArrowUp')
+                && quickVisible && parsedQuery.active && quickResults.length > 0) {
                 event.preventDefault();
-                event.stopPropagation();
-                changeQuery('');
+                const delta = event.key === 'ArrowDown' ? 1 : -1;
+                setQuickActive((safeQuickActive + delta + quickResults.length) % quickResults.length);
+                return;
+              }
+              if (event.key !== 'Enter' || !quickVisible || !parsedQuery.active) return;
+              event.preventDefault();
+              if (quickResults.length > 0) {
+                chooseQuickResult(quickResults[safeQuickActive], event.metaKey || event.ctrlKey);
+              } else {
+                rememberSearch(query);
+                setQuickOpen(false);
               }
             },
           }),
-          query ? h('button', {
-            type: 'button',
-            className: 'atlas-search-clear',
-            'aria-label': t('top.clearSearch'),
-            title: t('top.clearSearch'),
-            disabled: operationLocked,
-            onClick: clearQueryAndFocus,
-          }, h(Icon.Close, { size: 13 })) : null),
+          query
+            ? h('button', {
+              type: 'button',
+              className: 'atlas-search-clear',
+              'aria-label': t('top.clearSearch'),
+              title: t('top.clearSearch'),
+              disabled: operationLocked,
+              onClick: clearQueryAndFocus,
+            }, h(Icon.Close, { size: 13 }))
+            : h('kbd', { className: 'atlas-search-kbd', 'aria-hidden': 'true' }, shortcutKey)),
+        quickPanel),
         h('div', { className: 'atlas-top-actions' },
+          h(Button, {
+            variant: 'ghost',
+            icon: Icon.Flag,
+            className: cx('atlas-top-tool', 'atlas-top-pending', pendingCount > 0 ? 'has-items' : ''),
+            onClick: () => {
+              setQuickOpen(false);
+              setDialog({ type: 'pending' });
+            },
+            disabled: operationLocked || Boolean(trashBusy),
+            'aria-label': pendingCount > 0
+              ? t('top.pendingCount', { count: pendingCount })
+              : t('top.pending'),
+            title: t('top.pendingTitle'),
+          }, pendingCount > 0
+            ? t('top.pendingCount', { count: pendingCount })
+            : t('top.pending')),
           h(Button, {
             variant: 'ghost',
             icon: Icon.Trash,
@@ -5823,67 +6995,75 @@ window.__ModuleLoader__.load({
         h('span', { className: 'atlas-metric-label' }, t('metrics.archived')),
         h('span', { className: 'atlas-metric-value' }, metricValue(metrics.archived))));
 
-      const scopeTokensText = scopeUsage.hasUsage
-        ? formatCompactTokens(scopeUsage.totalTokens, locale)
+      const usageTokensText = resultUsage.hasUsage
+        ? formatCompactTokens(resultUsage.totalTokens, locale)
         : '—';
-      const scopeCostExact = scopeUsage.hasUsage
-        ? formatUsageCost(scopeUsage.costNanos, locale)
+      const usageCostExact = resultUsage.hasUsage
+        ? formatUsageCost(resultUsage.costNanos, locale)
         : '';
-      const scopeCostText = !scopeUsage.hasUsage
+      const usageCostText = !resultUsage.hasUsage
         ? '—'
-        : scopeUsage.hasPriced
-          ? (scopeCostExact
-            ? (scopeUsage.incomplete > 0 ? '≥ ' + scopeCostExact : scopeCostExact)
+        : resultUsage.hasPriced
+          ? (usageCostExact
+            ? (resultUsage.incomplete > 0 ? '≥ ' + usageCostExact : usageCostExact)
             : '—')
-          : (scopeUsage.incomplete > 0 ? '—' : t('usage.unpriced'));
-      const scopeTokensTitle = scopeUsage.hasUsage
-        ? t('metrics.tokensTitle', {
-          tokens: formatExactInteger(scopeUsage.totalTokens, locale),
-          sessions: scopeUsage.sessions,
+          : (resultUsage.incomplete > 0 ? '—' : t('usage.unpriced'));
+      const usageTokensTitle = resultUsage.hasUsage
+        ? t(filtersActive ? 'metrics.filteredTokensTitle' : 'metrics.tokensTitle', {
+          tokens: formatExactInteger(resultUsage.totalTokens, locale),
+          sessions: resultUsage.sessions,
         })
-        : t('metrics.noUsage');
-      let scopeCostTitle = t('metrics.noUsage');
-      if (scopeUsage.hasUsage) {
-        if (!scopeUsage.hasPriced) scopeCostTitle = t('inspector.costUnpriced');
-        else if (scopeUsage.incomplete > 0) {
-          scopeCostTitle = t('metrics.costTitleAll', { cost: scopeCostExact || '—' });
-        } else if (scopeUsage.unpricedTokens > 0) {
-          scopeCostTitle = t('metrics.costTitle', {
-            cost: scopeCostExact || '—',
-            priced: formatExactInteger(scopeUsage.pricedTokens, locale),
-            unpriced: formatExactInteger(scopeUsage.unpricedTokens, locale),
+        : t(filtersActive ? 'metrics.filteredNoUsage' : 'metrics.noUsage');
+      let usageCostTitle = t(filtersActive ? 'metrics.filteredNoUsage' : 'metrics.noUsage');
+      if (resultUsage.hasUsage) {
+        if (!resultUsage.hasPriced) usageCostTitle = t('inspector.costUnpriced');
+        else if (resultUsage.incomplete > 0) {
+          usageCostTitle = t('metrics.costTitleAll', { cost: usageCostExact || '—' });
+        } else if (resultUsage.unpricedTokens > 0) {
+          usageCostTitle = t('metrics.costTitle', {
+            cost: usageCostExact || '—',
+            priced: formatExactInteger(resultUsage.pricedTokens, locale),
+            unpriced: formatExactInteger(resultUsage.unpricedTokens, locale),
           });
         } else {
-          scopeCostTitle = t('metrics.costTitleAll', { cost: scopeCostExact || '—' });
+          usageCostTitle = t('metrics.costTitleAll', { cost: usageCostExact || '—' });
         }
-        if (scopeUsage.incomplete > 0) {
-          scopeCostTitle = `${scopeCostTitle} ${t('metrics.costIncomplete')}`;
+        if (resultUsage.incomplete > 0) {
+          usageCostTitle = `${usageCostTitle} ${t('metrics.costIncomplete')}`;
         }
+        if (filtersActive) usageCostTitle = `${t('metrics.filteredPrefix')} ${usageCostTitle}`;
       }
       let usageNote = null;
       if (!loading) {
-        if (!scopeUsage.hasUsage) usageNote = t('metrics.noUsage');
-        else if (scopeUsage.incomplete > 0) {
+        if (filtersActive && visibleRows.length === 0) {
+          usageNote = t('metrics.filteredEmpty');
+        } else if (!resultUsage.hasUsage) {
+          usageNote = t(filtersActive ? 'metrics.filteredNoUsage' : 'metrics.noUsage');
+        } else if (resultUsage.incomplete > 0) {
           usageNote = t('metrics.incomplete', {
-            count: formatExactInteger(scopeUsage.incomplete, locale),
+            count: formatExactInteger(resultUsage.incomplete, locale),
           });
-        } else if (scopeUsage.hasPriced && scopeUsage.unpricedTokens > 0) {
+        } else if (resultUsage.hasPriced && resultUsage.unpricedTokens > 0) {
           usageNote = t('metrics.partial', {
-            tokens: formatCompactTokens(scopeUsage.unpricedTokens, locale),
+            tokens: formatCompactTokens(resultUsage.unpricedTokens, locale),
           });
         }
       }
       const usageStrip = h('div', {
         className: 'atlas-usage-strip',
         role: 'group',
-        'aria-label': t('metrics.usageLabel'),
+        'aria-label': t(filtersActive ? 'metrics.usageLabelFiltered' : 'metrics.usageLabel'),
       },
-      h('span', { className: 'atlas-usage-strip-item', title: scopeTokensTitle },
+      filtersActive
+        ? h('span', { className: 'atlas-usage-strip-result' },
+          t('metrics.filteredScope', { visible: visibleRows.length, total: scopeRows.length }))
+        : null,
+      h('span', { className: 'atlas-usage-strip-item', title: usageTokensTitle },
         h('span', { className: 'atlas-usage-strip-label' }, t('metrics.tokens')),
-        h('strong', { className: 'atlas-usage-strip-value' }, loading ? '—' : scopeTokensText)),
-      h('span', { className: 'atlas-usage-strip-item', title: scopeCostTitle },
+        h('strong', { className: 'atlas-usage-strip-value' }, loading ? '—' : usageTokensText)),
+      h('span', { className: 'atlas-usage-strip-item', title: usageCostTitle },
         h('span', { className: 'atlas-usage-strip-label' }, t('metrics.cost')),
-        h('strong', { className: 'atlas-usage-strip-value' }, loading ? '—' : scopeCostText)),
+        h('strong', { className: 'atlas-usage-strip-value' }, loading ? '—' : usageCostText)),
       usageNote
         ? h('span', { className: 'atlas-usage-strip-note' }, usageNote)
         : null,
@@ -6051,6 +7231,26 @@ window.__ModuleLoader__.load({
               h('option', { value: '' }, t('filters.anyPreset')),
               presetOptions.map(name => h('option', { key: name, value: name }, name))),
               h(Icon.ChevronDown, { size: 14, className: 'atlas-select-arrow' }))),
+          h('div', { className: 'atlas-advanced-field atlas-advanced-dates' },
+            h('span', { className: 'atlas-advanced-label' }, t('filters.date')),
+            h('span', { className: 'atlas-advanced-hint' }, t('filters.dateHint')),
+            h('div', {
+              className: 'atlas-advanced-chips atlas-date-presets',
+              role: 'group',
+              'aria-label': t('filters.date'),
+            }, DATE_PRESET_ORDER.map(preset => {
+              const pressed = preset === ''
+                ? advanced.datePreset === '' && !advanced.from && !advanced.to
+                : advanced.datePreset === preset;
+              return h('button', {
+                key: preset || 'any',
+                type: 'button',
+                className: cx('atlas-chip', pressed ? 'is-active' : ''),
+                'aria-pressed': pressed,
+                disabled: operationLocked,
+                onClick: () => updateAdvanced({ datePreset: preset, from: '', to: '' }),
+              }, t(DATE_PRESET_KEYS[preset]));
+            }))),
           h('label', { className: 'atlas-advanced-field' },
             h('span', { className: 'atlas-advanced-label' }, t('filters.from')),
             h('input', {
@@ -6059,7 +7259,7 @@ window.__ModuleLoader__.load({
               value: advanced.from,
               disabled: operationLocked,
               'aria-label': t('filters.from'),
-              onChange: event => updateAdvanced({ from: event.target.value }),
+              onChange: event => updateAdvanced({ from: event.target.value, datePreset: '' }),
             })),
           h('label', { className: 'atlas-advanced-field' },
             h('span', { className: 'atlas-advanced-label' }, t('filters.to')),
@@ -6069,7 +7269,7 @@ window.__ModuleLoader__.load({
               value: advanced.to,
               disabled: operationLocked,
               'aria-label': t('filters.to'),
-              onChange: event => updateAdvanced({ to: event.target.value }),
+              onChange: event => updateAdvanced({ to: event.target.value, datePreset: '' }),
             })),
           h('label', { className: 'atlas-advanced-field' },
             h('span', { className: 'atlas-advanced-label' }, t('filters.minTokens')),
@@ -6270,6 +7470,9 @@ window.__ModuleLoader__.load({
           tags: inspectedRow.tags || [],
           onAddTag: name => addTagsToSessions([inspectedRow.id], name),
           onRemoveTag: name => removeTagsFromSessions([inspectedRow.id], name),
+          note: inspectedRow.note,
+          onTogglePending: () => { void toggleRowPending(inspectedRow); },
+          onSaveNote: text => saveNoteForRow(inspectedRow, text),
           onViewCollection: () => viewWorkspaceCollection(inspectedRow),
           canViewCollection: inspectedRow.workspaceId != null
             && inspectedRow.workspaceId !== normalizedScope,
@@ -6795,12 +7998,19 @@ window.__ModuleLoader__.load({
   white-space: nowrap;
 }
 
-.atlas-search {
+.atlas-search-wrap {
   grid-area: search;
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  min-width: 0;
+}
+
+.atlas-search {
   display: flex;
   align-items: center;
   width: 100%;
-  max-width: 420px;
+  max-width: none;
   height: 38px;
   min-width: 0;
   border: 1px solid var(--atlas-line);
@@ -9073,6 +10283,7 @@ window.__ModuleLoader__.load({
     row-gap: 12px;
   }
 
+  .atlas-search-wrap,
   .atlas-search {
     width: 100%;
     max-width: none;
@@ -10103,6 +11314,555 @@ window.__ModuleLoader__.load({
     transform: translateY(0);
   }
 }
+
+/* ================================================= v1.1 daily efficiency */
+
+.atlas-top-pending.has-items {
+  color: color-mix(in srgb, var(--atlas-warn) 45%, var(--atlas-ink));
+}
+
+.atlas-search-kbd {
+  flex: none;
+  margin-right: 8px;
+  padding: 2px 6px;
+  border: 1px solid var(--atlas-line);
+  border-radius: 6px;
+  background: var(--atlas-surface);
+  color: var(--atlas-ink-2);
+  font-family: var(--atlas-code);
+  font-size: 10px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.atlas-quick-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  left: 0;
+  z-index: 35;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: min(70vh, 460px);
+  padding: 12px;
+  overflow-y: auto;
+  border: 1px solid var(--atlas-line);
+  border-radius: 14px;
+  background: var(--atlas-menu-bg);
+  box-shadow: 0 18px 46px -22px var(--atlas-shadow-color), 0 2px 8px var(--atlas-quiet-shadow);
+  scrollbar-width: thin;
+  animation: atlas-menu-in 0.14s ease;
+}
+
+.atlas-quick-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.atlas-quick-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.atlas-quick-section-title {
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--atlas-ink-2);
+}
+
+.atlas-quick-count {
+  font-size: 10.5px;
+  line-height: 1.4;
+  color: var(--atlas-ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.atlas-quick-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.atlas-quick-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  max-width: 100%;
+  padding: 0 9px;
+  overflow: hidden;
+  border: 1px solid var(--atlas-line-soft);
+  border-radius: 999px;
+  background: var(--atlas-surface);
+  color: var(--atlas-ink);
+  font-size: 11.5px;
+  line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.atlas-quick-chip.is-tag {
+  color: var(--atlas-accent);
+  border-color: color-mix(in srgb, var(--atlas-accent) 22%, var(--atlas-line-soft));
+  background: var(--atlas-accent-softer);
+}
+
+.atlas-quick-chip.is-active {
+  border-color: transparent;
+  background: var(--atlas-ink);
+  color: var(--atlas-base);
+  opacity: 0.72;
+}
+
+.atlas-quick-refine {
+  padding-top: 9px;
+  border-top: 1px solid var(--atlas-line-soft);
+}
+
+@media (hover: hover) {
+  .atlas-quick-chip:not(:disabled):hover {
+    border-color: color-mix(in srgb, var(--atlas-accent) 36%, var(--atlas-line));
+    background: var(--atlas-hover);
+  }
+}
+
+.atlas-quick-recent {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.atlas-quick-recent-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  min-width: 0;
+  padding: 6px 7px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--atlas-ink);
+  font-size: 12px;
+  line-height: 1.45;
+  text-align: left;
+  transition: background-color 0.14s ease;
+}
+
+.atlas-quick-recent-item span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.atlas-quick-recent-item svg {
+  flex: none;
+  color: var(--atlas-ink-2);
+}
+
+@media (hover: hover) {
+  .atlas-quick-recent-item:hover {
+    background: var(--atlas-hover);
+  }
+}
+
+.atlas-quick-clear {
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--atlas-ink-2);
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+
+@media (hover: hover) {
+  .atlas-quick-clear:hover {
+    color: var(--atlas-danger);
+  }
+}
+
+.atlas-quick-tip {
+  margin: 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--atlas-line-soft);
+  color: var(--atlas-ink-2);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.atlas-quick-results {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.atlas-quick-result {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--atlas-ink);
+  text-align: left;
+  transition: background-color 0.12s ease;
+}
+
+.atlas-quick-result.is-active {
+  background: var(--atlas-selected);
+  box-shadow: inset 2px 0 0 var(--atlas-accent);
+}
+
+.atlas-quick-result-main {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.atlas-quick-result-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.atlas-quick-result-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--atlas-ink-2);
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+
+.atlas-quick-result-flag {
+  flex: none;
+  color: var(--atlas-ink-2);
+  font-size: 10px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.atlas-quick-empty {
+  margin: 0;
+  padding: 10px 4px;
+  color: var(--atlas-ink-2);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.atlas-quick-foot {
+  padding-top: 8px;
+  border-top: 1px solid var(--atlas-line-soft);
+  color: var(--atlas-ink-2);
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+
+.atlas-usage-strip-result {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--atlas-accent-soft);
+  color: var(--atlas-accent);
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.atlas-row-pending {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--atlas-warn) 16%, transparent);
+  color: color-mix(in srgb, var(--atlas-warn) 42%, var(--atlas-ink));
+  font-size: 10px;
+  line-height: 1.45;
+  white-space: nowrap;
+}
+
+.atlas-row-note {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  color: var(--atlas-ink-2);
+}
+
+.atlas-row-state.is-unread {
+  color: var(--atlas-accent);
+}
+
+.atlas-advanced-dates {
+  grid-column: 1 / -1;
+}
+
+.atlas-date-presets {
+  max-height: none;
+  margin-top: 2px;
+}
+
+.atlas-date-presets .atlas-chip {
+  height: 27px;
+}
+
+.atlas-followup-section .atlas-btn {
+  width: 100%;
+  justify-content: flex-start;
+}
+
+.atlas-followup-toggle.is-active {
+  color: color-mix(in srgb, var(--atlas-warn) 44%, var(--atlas-ink));
+  border-color: color-mix(in srgb, var(--atlas-warn) 34%, var(--atlas-line));
+  background: color-mix(in srgb, var(--atlas-warn) 10%, transparent);
+}
+
+.atlas-followup-marked {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0 0 7px;
+  color: color-mix(in srgb, var(--atlas-warn) 45%, var(--atlas-ink));
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.atlas-followup-marked svg {
+  flex: none;
+}
+
+.atlas-followup-hint {
+  margin: 6px 0 0;
+  color: var(--atlas-ink-2);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.atlas-note-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.atlas-note-updated {
+  color: var(--atlas-ink-2);
+  font-size: 10.5px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.atlas-note-input {
+  display: block;
+  width: 100%;
+  min-height: 82px;
+  height: auto;
+  padding: 8px 9px;
+  resize: vertical;
+  background: var(--atlas-surface);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+.atlas-note-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 8px;
+  margin-top: 6px;
+}
+
+.atlas-note-count {
+  color: var(--atlas-ink-2);
+  font-size: 10px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.78;
+}
+
+.atlas-note-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+}
+
+.atlas-note-error {
+  margin: 6px 0 0;
+  color: var(--atlas-danger);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.atlas-pending-dialog {
+  width: min(680px, 100%);
+}
+
+.atlas-pending-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-height: min(56vh, 520px);
+  margin-top: 14px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.atlas-pending-group {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-top: 1px solid var(--atlas-line-soft);
+}
+
+.atlas-pending-group-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 2px 4px;
+}
+
+.atlas-pending-group-title {
+  margin: 0;
+  color: var(--atlas-ink);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.atlas-pending-group-hint {
+  margin: 2px 0 0;
+  color: var(--atlas-ink-2);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.atlas-pending-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--atlas-accent-soft);
+  color: var(--atlas-accent);
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.atlas-pending-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 2px;
+  border-bottom: 1px solid var(--atlas-line-soft);
+}
+
+.atlas-pending-item:last-child {
+  border-bottom: 0;
+}
+
+.atlas-pending-main {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.atlas-pending-titleline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.atlas-pending-item-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--atlas-ink);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.atlas-pending-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 5px;
+  color: var(--atlas-ink-2);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.atlas-pending-note {
+  display: -webkit-box;
+  margin: 3px 0 0;
+  overflow: hidden;
+  color: var(--atlas-ink-2);
+  font-size: 11.5px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.atlas-pending-actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+}
+
+@container atlaspage (max-width: 620px) {
+  .atlas-pending-item {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .atlas-pending-actions {
+    justify-content: flex-start;
+  }
+
+  .atlas-note-actions {
+    margin-left: 0;
+  }
+}
 `;
 
     function AtlasSidebarIcon(props) {
@@ -10116,27 +11876,39 @@ window.__ModuleLoader__.load({
         MESSAGES,
         AuditDialog,
         ExportDialog,
+        NoteEditor,
+        PendingCenterDialog,
         TagBulkEditor,
         TagEditor,
         TrashDialog,
         addTagToList,
         advancedToViewState,
+        appendQuickOperator,
         buildPriceConfigFromDraft,
         buildUsagePricing,
+        cleanNoteText,
         cleanTagList,
         clientStateFromHost,
         countAdvancedFilters,
         createDefaultPriceConfig,
         deriveUsageView,
+        formatSearchFilter,
         formatCompactTokens,
         formatUsageCost,
+        isPendingRow,
         isDefaultPriceConfig,
         matchesAdvancedFilters,
+        matchesFilter,
         normalizeClientAdvanced,
         normalizeClientPriceConfig,
         normalizeClientViewState,
+        parseQuickSearch,
+        pendingCenterGroups,
         priceDraftFromConfig,
+        pushRecentSearch,
+        relativeDateBounds,
         removeTagFromList,
+        rowMatchesParsedQuery,
         rowsToCsv,
         sortSessionRows,
         summarizeScopeUsage,
@@ -10227,6 +11999,12 @@ window.__ModuleLoader__.load({
           },
           updateTags(updates) {
             return requestHostData({ action: 'tags.update', updates });
+          },
+          updateNote(sessionId, text) {
+            return requestHostData({ action: 'notes.update', sessionId, text });
+          },
+          updatePending(updates) {
+            return requestHostData({ action: 'pending.update', updates });
           },
           saveView(view) {
             return requestHostData({ action: 'views.save', view });

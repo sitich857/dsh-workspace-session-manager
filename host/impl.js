@@ -1,7 +1,8 @@
 /**
  * Workspace & Session Manager host half — permanent deletion of sessions and
  * workspace+sessions, a recoverable recycle bin, the token usage projection,
- * durable price settings, and panel-owned tags, views, export, and audit data.
+ * durable price settings, and panel-owned tags, notes, pending marks, views,
+ * export, and audit data.
  *
  * DSH's public Session and Workspace services deliberately expose archival but
  * no deletion. This implementation keeps every use of private runtime shape in
@@ -53,18 +54,22 @@ const MAX_TAGS_PER_VIEW = 20;
 const MAX_VIEWS = 50;
 const MAX_VIEW_NAME_LENGTH = 60;
 const MAX_VIEW_QUERY_LENGTH = 500;
+const MAX_NOTE_LENGTH = 2000;
 const MAX_AUDIT_LIMIT = 500;
 const DEFAULT_AUDIT_LIMIT = 200;
 const MAX_EXPORT_SESSIONS = 50;
 const MAX_TRASH_ENTRIES = 1000;
-const FILTER_VALUES = new Set(['all', 'active', 'pinned', 'running', 'archived']);
+const FILTER_VALUES = new Set(['all', 'active', 'pending', 'pinned', 'running', 'archived']);
 const SORT_VALUES = new Set(['recent', 'oldest', 'title', 'tokens', 'cost']);
+const DATE_PRESET_VALUES = new Set(['today', 'yesterday', '7d', '30d', '90d']);
 const TAG_NAME_PATTERN = /^[^\u0000-\u001f\u007f]+$/;
+const NOTE_CONTROL_PATTERN = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const EFFECT_META = Symbol.for('cordis.effect');
 const ROOT_CONTEXT = Symbol.for('cordis.root');
 const SESSION_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 const WORKSPACE_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+const RESERVED_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
 /** A stable error with an HTTP status and a machine-readable code for the Client. */
 export class AtlasHostError extends Error {
@@ -90,7 +95,8 @@ export class AtlasHostError extends Error {
 export function isSafeSessionId(value) {
   return typeof value === 'string'
     && SESSION_ID_PATTERN.test(value)
-    && !value.includes('..');
+    && !value.includes('..')
+    && !RESERVED_KEYS.has(value);
 }
 
 /**
@@ -100,7 +106,8 @@ export function isSafeSessionId(value) {
 export function isSafeWorkspaceId(value) {
   return typeof value === 'string'
     && WORKSPACE_ID_PATTERN.test(value)
-    && !value.includes('..');
+    && !value.includes('..')
+    && !RESERVED_KEYS.has(value);
 }
 
 /** Projection key carrying per-route token usage split by official peak / off-peak periods. */
@@ -636,8 +643,8 @@ export async function writePricingConfig(home, input) {
 }
 
 /**
- * Root folder for this plugin's own durable state (tags, saved views,
- * recycle-bin metadata, and the append-only audit log).
+ * Root folder for this plugin's own durable state (tags, notes, pending marks,
+ * saved views, recycle-bin metadata, and the append-only audit log).
  * @param {string} [home] - absolute DSH home.
  * @returns {string} absolute directory path.
  */
@@ -726,6 +733,7 @@ export function emptyAdvancedFilters() {
     tags: [],
     model: '',
     preset: '',
+    datePreset: '',
     from: '',
     to: '',
     minTokens: null,
@@ -743,12 +751,21 @@ export function normalizeAdvancedFilters(input, makeError = invalidRequest) {
   if (minTokens !== null && maxTokens !== null && minTokens > maxTokens) {
     throw makeError('minTokens must not exceed maxTokens');
   }
+  const datePreset = source.datePreset === undefined || source.datePreset === null
+    ? ''
+    : source.datePreset;
+  if (typeof datePreset !== 'string' || (datePreset !== '' && !DATE_PRESET_VALUES.has(datePreset))) {
+    throw makeError('datePreset must be one of today, yesterday, 7d, 30d, or 90d');
+  }
+  const from = datePreset === '' ? viewDate(source.from, 'from', makeError) : '';
+  const to = datePreset === '' ? viewDate(source.to, 'to', makeError) : '';
   return {
     tags,
     model: shortText(source.model, 160, 'model', makeError),
     preset: shortText(source.preset, 128, 'preset', makeError),
-    from: viewDate(source.from, 'from', makeError),
-    to: viewDate(source.to, 'to', makeError),
+    datePreset,
+    from,
+    to,
     minTokens,
     maxTokens,
     needsMigration: source.needsMigration === true,
@@ -869,6 +886,37 @@ function normalizeStoredTrashEntry(input) {
   };
 }
 
+function normalizeStoredNotes(input) {
+  if (input === undefined) return {};
+  if (!plainObject(input)) throw invalidState('notes must be an object');
+  const entries = [];
+  for (const [sessionId, value] of Object.entries(input)) {
+    if (!isSafeSessionId(sessionId)) throw invalidState('noted session id is invalid');
+    if (!plainObject(value)) throw invalidState('note entry is invalid');
+    if (!Number.isFinite(value.updatedAt) || value.updatedAt < 0) {
+      throw invalidState('note timestamp is invalid');
+    }
+    const text = normalizeNoteText(value.text, invalidState);
+    if (text.length === 0) throw invalidState('note text must not be empty');
+    entries.push([sessionId, { text, updatedAt: value.updatedAt }]);
+  }
+  return Object.fromEntries(entries);
+}
+
+function normalizeStoredPending(input) {
+  if (input === undefined) return {};
+  if (!plainObject(input)) throw invalidState('pending marks must be an object');
+  const entries = [];
+  for (const [sessionId, value] of Object.entries(input)) {
+    if (!isSafeSessionId(sessionId)) throw invalidState('pending session id is invalid');
+    if (!plainObject(value) || !Number.isFinite(value.markedAt) || value.markedAt < 0) {
+      throw invalidState('pending mark is invalid');
+    }
+    entries.push([sessionId, { markedAt: value.markedAt }]);
+  }
+  return Object.fromEntries(entries);
+}
+
 /**
  * Validate and normalize the complete plugin state. State errors fail closed:
  * an unreadable state file must never look like an empty recycle bin.
@@ -898,11 +946,20 @@ export function normalizeAtlasState(input) {
     || new Set(trash.map(entry => entry.sessionId)).size !== trash.length) {
     throw invalidState('recycle bin entries must be unique');
   }
-  return { version: ATLAS_STATE_VERSION, tags, views, trash };
+  const notes = normalizeStoredNotes(input.notes);
+  const pending = normalizeStoredPending(input.pending);
+  return { version: ATLAS_STATE_VERSION, tags, views, trash, notes, pending };
 }
 
 export function emptyAtlasState() {
-  return { version: ATLAS_STATE_VERSION, tags: {}, views: [], trash: [] };
+  return {
+    version: ATLAS_STATE_VERSION,
+    tags: {},
+    views: [],
+    trash: [],
+    notes: {},
+    pending: {},
+  };
 }
 
 export async function readAtlasState(home = resolveDshHome()) {
@@ -940,6 +997,8 @@ export function publicAtlasState(state) {
       },
     })),
     trash: normalized.trash.map(({ dirs, ...entry }) => ({ ...entry })),
+    notes: Object.fromEntries(Object.entries(normalized.notes).map(([id, note]) => [id, { ...note }])),
+    pending: Object.fromEntries(Object.entries(normalized.pending).map(([id, mark]) => [id, { ...mark }])),
   };
 }
 
@@ -967,6 +1026,72 @@ export function applyTagUpdates(state, updates) {
   for (const update of updates) {
     if (update.tags.length === 0) delete state.tags[update.sessionId];
     else state.tags[update.sessionId] = update.tags;
+  }
+  return state;
+}
+
+/**
+ * Normalize one session note. Line breaks are kept, outer whitespace is
+ * trimmed, and an empty result means the note should be removed.
+ */
+export function normalizeNoteText(value, makeError = invalidRequest) {
+  if (typeof value !== 'string') throw makeError('note text must be a string');
+  const text = value.replace(/\r\n?/g, '\n').trim();
+  if (text.length === 0) return '';
+  if (text.length > MAX_NOTE_LENGTH || NOTE_CONTROL_PATTERN.test(text)) {
+    throw makeError(`note text is invalid or longer than ${MAX_NOTE_LENGTH} characters`);
+  }
+  return text;
+}
+
+export function normalizeNoteUpdate(input) {
+  if (!plainObject(input) || !isSafeSessionId(input.sessionId)) {
+    throw invalidRequest('note session id is invalid');
+  }
+  return {
+    sessionId: input.sessionId,
+    text: normalizeNoteText(input.text, invalidRequest),
+  };
+}
+
+export function applyNoteUpdate(state, update, now = Date.now()) {
+  if (!plainObject(state.notes)) state.notes = {};
+  if (!update.text) delete state.notes[update.sessionId];
+  else state.notes[update.sessionId] = { text: update.text, updatedAt: now };
+  return state;
+}
+
+export function normalizePendingUpdates(input) {
+  if (!Array.isArray(input) || input.length === 0 || input.length > MAX_SESSION_BATCH) {
+    throw invalidRequest('pending updates must be a non-empty array within the batch limit');
+  }
+  const updates = [];
+  const seen = new Set();
+  for (const update of input) {
+    if (!plainObject(update) || !isSafeSessionId(update.sessionId)) {
+      throw invalidRequest('pending update session id is invalid');
+    }
+    if (typeof update.pending !== 'boolean') {
+      throw invalidRequest('pending must be a boolean');
+    }
+    if (seen.has(update.sessionId)) {
+      throw invalidRequest('duplicate session id in pending updates');
+    }
+    seen.add(update.sessionId);
+    updates.push({ sessionId: update.sessionId, pending: update.pending });
+  }
+  return updates;
+}
+
+export function applyPendingUpdates(state, updates, now = Date.now()) {
+  if (!plainObject(state.pending)) state.pending = {};
+  for (const update of updates) {
+    if (!update.pending) {
+      delete state.pending[update.sessionId];
+    } else if (!state.pending[update.sessionId]) {
+      // Keep the first marked time when the same session is marked again.
+      state.pending[update.sessionId] = { markedAt: now };
+    }
   }
   return state;
 }
@@ -1778,15 +1903,19 @@ export class AtlasDeletionEngine {
     }
   }
 
-  async removeTagsFor(sessionIds) {
+  async removeSessionMetadataFor(sessionIds) {
     const ids = sessionIds.filter(isSafeSessionId);
     if (ids.length === 0) return;
     try {
       await this.store.update((state) => {
-        for (const id of ids) delete state.tags[id];
+        for (const id of ids) {
+          delete state.tags[id];
+          delete state.notes[id];
+          delete state.pending[id];
+        }
       });
     } catch (error) {
-      this.warn('session-atlas: tag cleanup failed: %s', errorMessage(error));
+      this.warn('session-atlas: session metadata cleanup failed: %s', errorMessage(error));
     }
   }
 
@@ -2209,6 +2338,8 @@ export class AtlasDeletionEngine {
           await this.dropProjectionCache(entry.sessionId);
           state.trash = state.trash.filter(candidate => candidate.id !== entryId);
           delete state.tags[entry.sessionId];
+          delete state.notes[entry.sessionId];
+          delete state.pending[entry.sessionId];
           report.completed.push(entryId);
           sessionIds.push(entry.sessionId);
           if (entry.workspaceId) {
@@ -2252,6 +2383,8 @@ export class AtlasDeletionEngine {
           await rm(join(atlasTrashDir(this.dshHome), entry.id), { recursive: true, force: true });
           await this.dropProjectionCache(entry.sessionId);
           delete state.tags[entry.sessionId];
+          delete state.notes[entry.sessionId];
+          delete state.pending[entry.sessionId];
           report.completed.push(entry.id);
           sessionIds.push(entry.sessionId);
           if (entry.workspaceId) {
@@ -2318,7 +2451,7 @@ export class AtlasDeletionEngine {
         });
       }
     }
-    if (deleted.length > 0) await this.removeTagsFor(deleted);
+    if (deleted.length > 0) await this.removeSessionMetadataFor(deleted);
     const warnings = [];
     const audited = await this.safeAudit({
       action: 'delete.sessions',
@@ -2869,8 +3002,8 @@ function createPricingRouteHandler(ctx) {
 }
 
 /**
- * Create the authenticated route for tags, saved views, recycle-bin
- * operations, deletion audit reads, and read-only session export.
+ * Create the authenticated route for tags, notes, pending marks, saved views,
+ * recycle-bin operations, deletion audit reads, and read-only session export.
  */
 function createDataRouteHandler(ctx, engine, store) {
   return async function handleDataRequest(request) {
@@ -2887,6 +3020,20 @@ function createDataRouteHandler(ctx, engine, store) {
           const updates = normalizeTagUpdates(body.updates);
           const outcome = await store.update((state) => {
             applyTagUpdates(state, updates);
+          });
+          return jsonResponse(200, { ok: true, value: { state: publicAtlasState(outcome.state) } });
+        }
+        case 'notes.update': {
+          const update = normalizeNoteUpdate(body);
+          const outcome = await store.update((state) => {
+            applyNoteUpdate(state, update);
+          });
+          return jsonResponse(200, { ok: true, value: { state: publicAtlasState(outcome.state) } });
+        }
+        case 'pending.update': {
+          const updates = normalizePendingUpdates(body.updates);
+          const outcome = await store.update((state) => {
+            applyPendingUpdates(state, updates);
           });
           return jsonResponse(200, { ok: true, value: { state: publicAtlasState(outcome.state) } });
         }
