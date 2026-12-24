@@ -1002,6 +1002,7 @@ window.__ModuleLoader__.load({
     const MAX_EXPORT_SESSIONS = 50;
     const MAX_CSV_EXPORT_ROWS = 500;
     const MAX_NOTE_LENGTH = 2000;
+    const MAX_SEARCH_QUERY_LENGTH = 500;
     const MAX_RECENT_SEARCHES = 6;
     const RECENT_SEARCH_STORAGE_KEY = 'atlas.recentSearches.v1';
     const AUDIT_LIMIT = 200;
@@ -1239,7 +1240,7 @@ window.__ModuleLoader__.load({
         for (const item of parsed) {
           if (typeof item !== 'string') continue;
           const text = item.trim();
-          if (!text || text.length > 500) continue;
+          if (!text || text.length > MAX_SEARCH_QUERY_LENGTH) continue;
           if (output.some(existing => existing.toLowerCase() === text.toLowerCase())) continue;
           output.push(text);
           if (output.length >= MAX_RECENT_SEARCHES) break;
@@ -4010,7 +4011,7 @@ window.__ModuleLoader__.load({
       h('span', { className: 'atlas-row-titleline' },
         h(StatusDot, { state: status }),
         h('span', { className: 'atlas-row-title' }, row.title),
-        row.markedPending
+        isPendingRow(row)
           ? h('span', { className: 'atlas-row-pending', title: t('pending.badge') },
             h(Icon.Flag, { size: 10 }),
             h('span', null, t('pending.badge')))
@@ -4232,7 +4233,7 @@ window.__ModuleLoader__.load({
         h('div', { className: 'atlas-tags' },
           h(StatusTag, { state: status, t }),
           row.pinned ? h(Tag, { icon: Icon.Pin, tone: 'accent' }, t('tag.pinned')) : null,
-          row.markedPending ? h(Tag, { icon: Icon.Flag, tone: 'warning' }, t('pending.badge')) : null,
+          isPendingRow(row) ? h(Tag, { icon: Icon.Flag, tone: 'warning' }, t('pending.badge')) : null,
           row.migration ? h(Tag, { tone: 'warning' }, t('tag.migration')) : null),
         row.archived
           ? h(Button, {
@@ -5113,7 +5114,12 @@ window.__ModuleLoader__.load({
           if (!input) return;
           try {
             input.focus({ preventScroll: true });
-            if (typeof input.select === 'function') input.select();
+            if (isK && typeof input.select === 'function') {
+              input.select();
+            } else if (typeof input.setSelectionRange === 'function') {
+              const end = typeof input.value === 'string' ? input.value.length : 0;
+              input.setSelectionRange(end, end);
+            }
           } catch (_) {
             try { input.focus(); } catch (__) { /* no search input */ }
           }
@@ -5662,7 +5668,7 @@ window.__ModuleLoader__.load({
 
       function changeQuery(nextQuery) {
         if (operationLocked) return;
-        setQuery(nextQuery);
+        setQuery(String(nextQuery == null ? '' : nextQuery).slice(0, MAX_SEARCH_QUERY_LENGTH));
         setQuickActive(0);
         setChecked(previous => (previous.size > 0 ? new Set() : previous));
       }
@@ -5719,12 +5725,12 @@ window.__ModuleLoader__.load({
         refocusSearchSilently();
       }
 
-      function applyQuickOperator(operator) {
+      function applyQuickOperator(operator, keepOpen = false) {
         if (operationLocked) return;
         const next = appendQuickOperator(query, operator);
         changeQuery(next);
         rememberSearch(next);
-        setQuickOpen(false);
+        if (!keepOpen) setQuickOpen(false);
         refocusSearchSilently();
       }
 
@@ -6626,7 +6632,7 @@ window.__ModuleLoader__.load({
           className: cx('atlas-quick-chip', active ? 'is-active' : ''),
           'aria-pressed': withState ? active : undefined,
           disabled: withState ? active : undefined,
-          onClick: () => applyQuickOperator(item.operator),
+          onClick: () => applyQuickOperator(item.operator, withState),
         }, t(item.key));
       });
       const quickTagChips = (withState) => quickTagOptions.map(tag => {
@@ -6640,7 +6646,7 @@ window.__ModuleLoader__.load({
           'aria-pressed': withState ? active : undefined,
           disabled: withState ? active : undefined,
           title: operator,
-          onClick: () => applyQuickOperator(operator),
+          onClick: () => applyQuickOperator(operator, withState),
         }, `#${tag}`);
       });
       const quickPanel = quickVisible
@@ -6766,6 +6772,7 @@ window.__ModuleLoader__.load({
             value: query,
             placeholder: t('top.searchPlaceholder'),
             'aria-label': t('top.searchLabel'),
+            maxLength: MAX_SEARCH_QUERY_LENGTH,
             role: 'combobox',
             'aria-expanded': quickVisible,
             'aria-controls': quickVisible

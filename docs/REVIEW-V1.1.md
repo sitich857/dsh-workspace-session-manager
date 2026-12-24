@@ -50,7 +50,7 @@
 ## 验证
 
 - `node --check client.js host/impl.js test/client.test.mjs test/host.test.mjs`
-- `npm test`：43 项通过（Host 17 项，Client 23 项，Manifest 3 项）
+- `npm test`：44 项通过（Host 18 项，Client 23 项，Manifest 3 项）
 - 无 React 依赖的浅渲染冒烟：`AtlasPanel`（空数据与有数据、快捷筛选 / 结果面板、高级筛选日期预设、待处理弹窗）、`SingleInspector`、`PendingCenterDialog`、`NoteEditor` 均可渲染
 - `npm pack --dry-run`：18 个文件正常打包（版本 1.1.0）
 - 双语字典键数量一致（470 / 470）
@@ -72,3 +72,5 @@
 - 移除未使用的 `.atlas-quick-results-head` 样式与 `quickTags` 别名。
 
 保留的判断项：日期预设枚举在 Host / Client 各保留一份（与现有标签、备注校验常量一样属于跨运行时边界，避免引入构建或共享模块）；待处理行模型继续使用扁平字段；快捷面板保留在 `AtlasPanel` 内联以维持单文件结构。
+
+Spec 轴复查补充修正：`/` 聚焦搜索框不再全选现有文本（仅 `Ctrl/Cmd+K` 全选）；待处理徽标覆盖自动关注与手动标记的完整待处理集合；输入查询时点击快捷筛选 / 标签筹码保持面板打开以继续追加；搜索词与保存视图统一限制为 500 字符；Host 测试补齐损坏 `pending` 状态与永久删除元数据清理路径；`DESIGN-V1.1.md` 同步澄清顶栏计数、详情徽标位置、最近搜索记录时机与“查看详情”清理范围。

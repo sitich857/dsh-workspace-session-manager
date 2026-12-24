@@ -521,6 +521,40 @@ test('session notes, pending marks, and relative date views validate and persist
     readAtlasState(legacy),
     error => error instanceof AtlasHostError && error.code === 'atlas/invalid-state',
   );
+  await writeFile(atlasStatePath(legacy), JSON.stringify({
+    version: 1, tags: {}, views: [], trash: [], pending: { 'session-a': { markedAt: -1 } },
+  }));
+  await assert.rejects(
+    readAtlasState(legacy),
+    error => error instanceof AtlasHostError && error.code === 'atlas/invalid-state',
+  );
+});
+
+test('session metadata cleanup removes tags, notes, and pending marks', async (t) => {
+  const temp = await mkdtemp(join(tmpdir(), 'dsh-atlas-cleanup-'));
+  t.after(() => rm(temp, { recursive: true, force: true }));
+  const store = new AtlasDataStore(temp);
+  await store.update((state) => {
+    applyTagUpdates(state, normalizeTagUpdates([
+      { sessionId: 'session-a', tags: ['keep'] },
+      { sessionId: 'session-b', tags: ['keep'] },
+    ]));
+    applyNoteUpdate(state, normalizeNoteUpdate({ sessionId: 'session-a', text: 'note a' }), 1000);
+    applyNoteUpdate(state, normalizeNoteUpdate({ sessionId: 'session-b', text: 'note b' }), 1000);
+    applyPendingUpdates(state, normalizePendingUpdates([
+      { sessionId: 'session-a', pending: true },
+      { sessionId: 'session-b', pending: true },
+    ]), 1000);
+  });
+  const engine = new AtlasDeletionEngine({ logger: { warn() {} } }, store);
+  await engine.removeSessionMetadataFor(['session-a']);
+  const state = await readAtlasState(temp);
+  assert.equal(state.tags['session-a'], undefined);
+  assert.equal(state.notes['session-a'], undefined);
+  assert.equal(state.pending['session-a'], undefined);
+  assert.deepEqual(state.tags['session-b'], ['keep']);
+  assert.equal(state.notes['session-b'].text, 'note b');
+  assert.deepEqual(state.pending['session-b'], { markedAt: 1000 });
 });
 
 test('recycle bin moves session files, restores workspace state, and purges tags', async (t) => {
